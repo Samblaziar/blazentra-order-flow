@@ -1,4 +1,4 @@
-import { OrderStatus, statusLabels } from '@/types/order';
+import { OrderStatus } from '@/types/order';
 import { Check, Clock, ChefHat, Package, Truck, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -27,7 +27,7 @@ export function OrderProgress({ currentStatus }: OrderProgressProps) {
         
         {/* Active Progress Line */}
         <div 
-          className="absolute top-5 left-0 h-1 gradient-hero rounded-full mx-8 transition-all duration-500"
+          className="absolute top-5 left-0 h-1 gradient-accent rounded-full mx-8 transition-all duration-500"
           style={{ width: `calc(${(currentIndex / (steps.length - 1)) * 100}% - 4rem)` }}
         />
 
@@ -41,8 +41,8 @@ export function OrderProgress({ currentStatus }: OrderProgressProps) {
               <div
                 className={cn(
                   'w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300',
-                  isCompleted && 'gradient-hero text-white shadow-glow',
-                  isCurrent && 'gradient-hero text-white shadow-glow animate-pulse-soft',
+                  isCompleted && 'gradient-accent text-white glow-green',
+                  isCurrent && 'gradient-accent text-white glow-green animate-pulse-soft',
                   !isCompleted && !isCurrent && 'bg-muted text-muted-foreground'
                 )}
               >
@@ -55,7 +55,7 @@ export function OrderProgress({ currentStatus }: OrderProgressProps) {
               <span
                 className={cn(
                   'text-xs mt-2 font-medium text-center max-w-[80px]',
-                  (isCompleted || isCurrent) ? 'text-primary' : 'text-muted-foreground'
+                  (isCompleted || isCurrent) ? 'text-accent' : 'text-muted-foreground'
                 )}
               >
                 {step.label}

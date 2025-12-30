@@ -120,7 +120,7 @@ const PlaceOrder = () => {
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${
                   step >= s
-                    ? 'gradient-hero text-white shadow-glow'
+                    ? 'gradient-accent text-white glow-green'
                     : 'bg-muted text-muted-foreground'
                 }`}
               >
@@ -129,7 +129,7 @@ const PlaceOrder = () => {
               {s < 2 && (
                 <div
                   className={`w-20 h-1 mx-2 rounded ${
-                    step > s ? 'gradient-hero' : 'bg-muted'
+                    step > s ? 'gradient-accent' : 'bg-muted'
                   }`}
                 />
               )}
@@ -164,7 +164,7 @@ const PlaceOrder = () => {
             <div className="text-center mb-8">
               <button
                 onClick={() => setStep(1)}
-                className="text-sm text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1"
+                className="text-sm text-muted-foreground hover:text-accent mb-2 inline-flex items-center gap-1"
               >
                 ← Back to categories
               </button>
@@ -304,15 +304,15 @@ const PlaceOrder = () => {
               </div>
 
               {/* Order Summary */}
-              <div className="bg-primary/5 border-2 border-primary/20 rounded-2xl p-6">
+              <div className="bg-accent/5 border-2 border-accent/20 rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="font-bold text-lg">Order Total</span>
-                  <span className="text-2xl font-bold text-primary">Ksh {totalAmount}</span>
+                  <span className="text-2xl font-bold text-accent">Ksh {totalAmount}</span>
                 </div>
                 
                 <Button 
                   type="submit" 
-                  variant="hero" 
+                  variant="accent" 
                   size="lg" 
                   className="w-full"
                   disabled={isSubmitting}

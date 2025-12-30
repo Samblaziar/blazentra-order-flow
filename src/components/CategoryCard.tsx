@@ -28,12 +28,12 @@ const categoryIcons: Record<ServiceCategory, React.ElementType> = {
 
 const categoryColors: Record<ServiceCategory, string> = {
   'fast-food': 'from-orange-400 to-red-500',
-  'clothes': 'from-purple-400 to-pink-500',
-  'groceries': 'from-green-400 to-emerald-500',
-  'laundry': 'from-blue-400 to-cyan-500',
-  'delivery': 'from-yellow-400 to-orange-500',
+  'clothes': 'from-violet-400 to-purple-500',
+  'groceries': 'from-emerald-400 to-green-500',
+  'laundry': 'from-sky-400 to-blue-500',
+  'delivery': 'from-amber-400 to-orange-500',
   'events': 'from-pink-400 to-rose-500',
-  'shopping': 'from-teal-400 to-green-500',
+  'shopping': 'from-teal-400 to-cyan-500',
 };
 
 export function CategoryCard({ category, onClick, selected }: CategoryCardProps) {
@@ -45,7 +45,7 @@ export function CategoryCard({ category, onClick, selected }: CategoryCardProps)
       className={cn(
         'flex flex-col items-center p-6 rounded-2xl transition-all duration-300 group',
         selected 
-          ? 'bg-primary text-primary-foreground shadow-glow scale-105' 
+          ? 'gradient-accent text-white shadow-lg glow-green scale-105' 
           : 'bg-card hover:bg-secondary shadow-elevated hover:shadow-elevated-lg hover:scale-105'
       )}
     >
@@ -57,7 +57,7 @@ export function CategoryCard({ category, onClick, selected }: CategoryCardProps)
             : `bg-gradient-to-br ${categoryColors[category]}`
         )}
       >
-        <Icon className={cn('w-8 h-8', selected ? 'text-white' : 'text-white')} />
+        <Icon className="w-8 h-8 text-white" />
       </div>
       <span className={cn(
         'font-semibold text-sm',

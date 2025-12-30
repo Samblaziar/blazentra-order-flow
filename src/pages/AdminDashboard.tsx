@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { OrderCard } from '@/components/OrderCard';
-import { StatusBadge } from '@/components/StatusBadge';
 import { getAllOrders, updateOrderStatus } from '@/lib/orderStore';
 import { Order, OrderStatus, statusLabels } from '@/types/order';
 import { LayoutDashboard, Package, Clock, CheckCircle, Truck } from 'lucide-react';
 import { toast } from 'sonner';
+import blazentraLogo from '@/assets/blazentra-logo.png';
 
 const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.ElementType }[] = [
   { status: 'all', label: 'All Orders', icon: LayoutDashboard },
@@ -54,8 +54,8 @@ const AdminDashboard = () => {
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 gradient-hero rounded-xl flex items-center justify-center shadow-glow">
-              <LayoutDashboard className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 rounded-xl overflow-hidden shadow-lg">
+              <img src={blazentraLogo} alt="BLAZENTRA" className="w-full h-full object-cover" />
             </div>
             <div>
               <h1 className="text-2xl font-bold">Admin Dashboard</h1>
@@ -72,11 +72,11 @@ const AdminDashboard = () => {
               onClick={() => setFilter(status)}
               className={`p-4 rounded-2xl transition-all ${
                 filter === status
-                  ? 'bg-primary text-primary-foreground shadow-glow'
+                  ? 'gradient-accent text-white glow-green'
                   : 'bg-card shadow-elevated hover:shadow-elevated-lg'
               }`}
             >
-              <Icon className={`w-6 h-6 mb-2 ${filter === status ? 'text-white' : 'text-primary'}`} />
+              <Icon className={`w-6 h-6 mb-2 ${filter === status ? 'text-white' : 'text-accent'}`} />
               <div className={`text-2xl font-bold ${filter === status ? 'text-white' : 'text-foreground'}`}>
                 {orderCounts[status]}
               </div>
