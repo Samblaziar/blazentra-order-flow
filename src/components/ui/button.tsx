@@ -9,14 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_2px_8px_-2px_hsl(20_20%_15%_/_0.08)] hover:shadow-[0_8px_24px_-4px_hsl(20_20%_15%_/_0.12)] active:scale-[0.98]",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-[0_2px_8px_-2px_hsl(20_20%_15%_/_0.08)]",
-        outline: "border-2 border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-[0_2px_8px_-2px_hsl(20_20%_15%_/_0.08)]",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_2px_8px_-2px_hsl(215_50%_10%_/_0.08)] hover:shadow-[0_8px_24px_-4px_hsl(215_50%_10%_/_0.12)] active:scale-[0.98]",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-[0_2px_8px_-2px_hsl(215_50%_10%_/_0.08)]",
+        outline: "border-2 border-input bg-background hover:bg-secondary hover:text-secondary-foreground",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-[0_2px_8px_-2px_hsl(215_50%_10%_/_0.08)]",
+        ghost: "hover:bg-secondary hover:text-secondary-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        hero: "bg-gradient-to-r from-[hsl(16_85%_55%)] via-[hsl(25_90%_60%)] to-[hsl(35_95%_65%)] text-white shadow-[0_0_40px_hsl(16_85%_55%_/_0.2)] hover:shadow-[0_16px_48px_-8px_hsl(20_20%_15%_/_0.15)] hover:scale-[1.02] active:scale-[0.98] font-bold",
-        status: "text-white font-semibold shadow-[0_2px_8px_-2px_hsl(20_20%_15%_/_0.08)]",
+        hero: "bg-gradient-to-r from-[hsl(215_60%_18%)] via-[hsl(210_55%_28%)] to-[hsl(205_50%_38%)] text-white shadow-[0_0_40px_hsl(130_70%_45%_/_0.2)] hover:shadow-[0_16px_48px_-8px_hsl(215_50%_10%_/_0.15)] hover:scale-[1.02] active:scale-[0.98] font-bold",
+        accent: "bg-gradient-to-r from-[hsl(130_70%_40%)] to-[hsl(145_65%_50%)] text-white shadow-[0_0_30px_hsl(130_70%_45%_/_0.3)] hover:shadow-[0_0_40px_hsl(130_70%_45%_/_0.4)] hover:scale-[1.02] active:scale-[0.98] font-bold",
+        status: "text-white font-semibold shadow-[0_2px_8px_-2px_hsl(215_50%_10%_/_0.08)]",
       },
       size: {
         default: "h-11 px-5 py-2",

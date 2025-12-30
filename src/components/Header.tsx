@@ -1,8 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from './ui/button';
-import { ShoppingBag, Search, Settings, Menu, X } from 'lucide-react';
+import { Search, Settings, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import blazentraLogo from '@/assets/blazentra-logo.png';
 
 export function Header() {
   const location = useLocation();
@@ -19,13 +20,15 @@ export function Header() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 gradient-hero rounded-xl flex items-center justify-center shadow-glow">
-              <ShoppingBag className="w-5 h-5 text-white" />
-            </div>
+          <Link to="/" className="flex items-center gap-3">
+            <img 
+              src={blazentraLogo} 
+              alt="BLAZENTRA GROUP" 
+              className="h-10 w-10 rounded-lg object-cover"
+            />
             <div className="hidden sm:block">
-              <span className="font-bold text-lg text-foreground">BLAZENTRA</span>
-              <span className="text-xs block text-muted-foreground -mt-1">GROUP</span>
+              <span className="font-bold text-lg text-foreground tracking-wide">BLAZENTRA</span>
+              <span className="text-xs block text-accent font-semibold -mt-1">GROUP</span>
             </div>
           </Link>
 
@@ -74,7 +77,7 @@ export function Header() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <nav className="md:hidden py-4 border-t border-border animate-slide-up">
+          <nav className="md:hidden py-4 border-t border-border animate-fade-in">
             {navLinks.map((link) => (
               <Link
                 key={link.path}

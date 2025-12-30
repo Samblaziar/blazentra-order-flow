@@ -7,6 +7,7 @@ import { OrderProgress } from '@/components/OrderProgress';
 import { getOrderById, getOrderByPhone } from '@/lib/orderStore';
 import { Order } from '@/types/order';
 import { Search, Package, AlertCircle } from 'lucide-react';
+import blazentraLogo from '@/assets/blazentra-logo.png';
 
 const TrackOrder = () => {
   const [searchParams] = useSearchParams();
@@ -49,8 +50,8 @@ const TrackOrder = () => {
       <div className="container mx-auto px-4 max-w-2xl">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 gradient-hero rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow">
-            <Package className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 rounded-2xl overflow-hidden mx-auto mb-4 shadow-lg glow-green">
+            <img src={blazentraLogo} alt="BLAZENTRA" className="w-full h-full object-cover" />
           </div>
           <h1 className="text-3xl font-bold mb-2">Track Your Order</h1>
           <p className="text-muted-foreground">
