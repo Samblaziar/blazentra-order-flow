@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CategoryCard } from '@/components/CategoryCard';
+import { MpesaPayment } from '@/components/MpesaPayment';
 import { ServiceCategory, categoryLabels } from '@/types/order';
-import { createOrder } from '@/lib/orderStore';
-import { Plus, Minus, Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Plus, Minus, Trash2, ArrowRight, ShoppingBag, Store } from 'lucide-react';
 import { toast } from 'sonner';
 
 const categories: ServiceCategory[] = [
@@ -25,6 +26,21 @@ interface OrderItem {
   price: number;
 }
 
+interface Vendor {
+  id: string;
+  business_name: string;
+  location: string | null;
+  categories: string[];
+}
+
+interface VendorProduct {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  vendor_id: string;
+}
+
 const PlaceOrder = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -32,6 +48,9 @@ const PlaceOrder = () => {
 
   const [step, setStep] = useState(initialCategory ? 2 : 1);
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategory | null>(initialCategory);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
+  const [vendorProducts, setVendorProducts] = useState<VendorProduct[]>([]);
   
   const [formData, setFormData] = useState({
     customerName: '',
@@ -42,10 +61,57 @@ const PlaceOrder = () => {
   
   const [items, setItems] = useState<OrderItem[]>([{ name: '', quantity: 1, price: 0 }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
+
+  useEffect(() => {
+    if (selectedCategory) {
+      loadVendors(selectedCategory);
+    }
+  }, [selectedCategory]);
+
+  useEffect(() => {
+    if (selectedVendor) {
+      loadVendorProducts(selectedVendor.id);
+    }
+  }, [selectedVendor]);
+
+  const loadVendors = async (category: ServiceCategory) => {
+    const { data } = await supabase
+      .from('vendors')
+      .select('id, business_name, location, categories')
+      .eq('is_active', true);
+
+    if (data) {
+      // Filter vendors that have this category
+      const filtered = data.filter(v => 
+        v.categories && v.categories.includes(category)
+      );
+      setVendors(filtered);
+    }
+  };
+
+  const loadVendorProducts = async (vendorId: string) => {
+    const { data } = await supabase
+      .from('vendor_products')
+      .select('id, name, description, price, vendor_id')
+      .eq('vendor_id', vendorId)
+      .eq('is_available', true);
+
+    if (data) {
+      setVendorProducts(data);
+    }
+  };
 
   const handleCategorySelect = (category: ServiceCategory) => {
     setSelectedCategory(category);
+    setSelectedVendor(null);
+    setVendorProducts([]);
     setStep(2);
+  };
+
+  const handleVendorSelect = (vendor: Vendor) => {
+    setSelectedVendor(vendor);
+    setItems([{ name: '', quantity: 1, price: 0 }]);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -66,6 +132,23 @@ const PlaceOrder = () => {
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
+  };
+
+  const addProductToOrder = (product: VendorProduct) => {
+    const existingIndex = items.findIndex(item => item.name === product.name);
+    if (existingIndex >= 0) {
+      const newItems = [...items];
+      newItems[existingIndex].quantity += 1;
+      setItems(newItems);
+    } else {
+      const newItem = { name: product.name, quantity: 1, price: product.price };
+      if (items.length === 1 && !items[0].name) {
+        setItems([newItem]);
+      } else {
+        setItems([...items, newItem]);
+      }
+    }
+    toast.success(`${product.name} added to order`);
   };
 
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -92,21 +175,43 @@ const PlaceOrder = () => {
     setIsSubmitting(true);
 
     try {
-      const order = createOrder({
-        customerName: formData.customerName,
-        phone: formData.phone,
-        location: formData.location,
-        category: selectedCategory,
-        items: validItems,
-        deliveryInstructions: formData.deliveryInstructions || undefined,
-      });
+      const { data: order, error } = await supabase
+        .from('orders')
+        .insert([{
+          customer_name: formData.customerName,
+          phone: formData.phone,
+          location: formData.location,
+          category: selectedCategory,
+          items: validItems as unknown as Record<string, unknown>,
+          delivery_instructions: formData.deliveryInstructions || null,
+          total_amount: totalAmount,
+          vendor_id: selectedVendor?.id || null,
+          status: 'pending',
+          payment_status: 'pending',
+        }])
+        .select('id, order_number, total_amount')
+        .single();
 
-      toast.success(`Order ${order.id} placed successfully!`);
-      navigate(`/track?orderId=${order.id}`);
-    } catch (error) {
+      if (error) throw error;
+
+      toast.success(`Order ${order.order_number} created!`);
+      setCreatedOrder({
+        id: order.id,
+        orderNumber: order.order_number,
+        totalAmount: order.total_amount,
+      });
+      setStep(3); // Go to payment step
+    } catch (error: any) {
+      console.error('Order error:', error);
       toast.error('Failed to place order. Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePaymentComplete = () => {
+    if (createdOrder) {
+      navigate(`/track?orderId=${createdOrder.orderNumber}`);
     }
   };
 
@@ -115,7 +220,7 @@ const PlaceOrder = () => {
       <div className="container mx-auto px-4 max-w-3xl">
         {/* Progress Steps */}
         <div className="flex items-center justify-center gap-4 mb-8">
-          {[1, 2].map((s) => (
+          {[1, 2, 3].map((s) => (
             <div key={s} className="flex items-center">
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${
@@ -126,15 +231,22 @@ const PlaceOrder = () => {
               >
                 {s}
               </div>
-              {s < 2 && (
+              {s < 3 && (
                 <div
-                  className={`w-20 h-1 mx-2 rounded ${
+                  className={`w-16 sm:w-20 h-1 mx-2 rounded ${
                     step > s ? 'gradient-accent' : 'bg-muted'
                   }`}
                 />
               )}
             </div>
           ))}
+        </div>
+
+        {/* Step Labels */}
+        <div className="flex justify-center gap-8 mb-8 text-xs sm:text-sm text-muted-foreground">
+          <span className={step >= 1 ? 'text-accent font-medium' : ''}>Category</span>
+          <span className={step >= 2 ? 'text-accent font-medium' : ''}>Details</span>
+          <span className={step >= 3 ? 'text-accent font-medium' : ''}>Payment</span>
         </div>
 
         {/* Step 1: Category Selection */}
@@ -173,6 +285,64 @@ const PlaceOrder = () => {
                 {categoryLabels[selectedCategory]} delivery
               </p>
             </div>
+
+            {/* Vendor Selection */}
+            {vendors.length > 0 && (
+              <div className="bg-card rounded-2xl p-6 shadow-elevated mb-6">
+                <h2 className="font-bold text-lg flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 gradient-hero rounded-lg flex items-center justify-center">
+                    <Store className="text-white w-4 h-4" />
+                  </div>
+                  Choose a Vendor (Optional)
+                </h2>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {vendors.map((vendor) => (
+                    <button
+                      key={vendor.id}
+                      onClick={() => handleVendorSelect(vendor)}
+                      className={`p-4 rounded-xl text-left transition-all ${
+                        selectedVendor?.id === vendor.id
+                          ? 'gradient-accent text-white'
+                          : 'bg-secondary hover:bg-secondary/80'
+                      }`}
+                    >
+                      <div className="font-bold">{vendor.business_name}</div>
+                      {vendor.location && (
+                        <div className={`text-sm ${selectedVendor?.id === vendor.id ? 'text-white/80' : 'text-muted-foreground'}`}>
+                          {vendor.location}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Vendor Products */}
+            {selectedVendor && vendorProducts.length > 0 && (
+              <div className="bg-card rounded-2xl p-6 shadow-elevated mb-6">
+                <h2 className="font-bold text-lg mb-4">Menu from {selectedVendor.business_name}</h2>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {vendorProducts.map((product) => (
+                    <button
+                      key={product.id}
+                      onClick={() => addProductToOrder(product)}
+                      className="p-3 bg-secondary/50 rounded-xl text-left hover:bg-secondary transition-all"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="font-medium">{product.name}</div>
+                          {product.description && (
+                            <div className="text-xs text-muted-foreground">{product.description}</div>
+                          )}
+                        </div>
+                        <span className="text-accent font-bold">Ksh {product.price}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Customer Details */}
@@ -322,13 +492,42 @@ const PlaceOrder = () => {
                   ) : (
                     <>
                       <ShoppingBag className="w-5 h-5" />
-                      Place Order
+                      Continue to Payment
                       <ArrowRight className="w-5 h-5" />
                     </>
                   )}
                 </Button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* Step 3: Payment */}
+        {step === 3 && createdOrder && (
+          <div className="animate-fade-in">
+            <div className="text-center mb-8">
+              <h1 className="text-3xl font-bold mb-2">Complete Payment</h1>
+              <p className="text-muted-foreground">
+                Order {createdOrder.orderNumber} - Ksh {createdOrder.totalAmount}
+              </p>
+            </div>
+
+            <MpesaPayment
+              orderId={createdOrder.id}
+              orderNumber={createdOrder.orderNumber}
+              amount={createdOrder.totalAmount}
+              phone={formData.phone}
+              onPaymentComplete={handlePaymentComplete}
+            />
+
+            <div className="mt-6 text-center">
+              <button
+                onClick={handlePaymentComplete}
+                className="text-sm text-muted-foreground hover:text-accent"
+              >
+                Skip payment for now →
+              </button>
+            </div>
           </div>
         )}
       </div>
