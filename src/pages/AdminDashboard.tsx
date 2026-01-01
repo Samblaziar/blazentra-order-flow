@@ -1,10 +1,27 @@
 import { useState, useEffect } from 'react';
 import { OrderCard } from '@/components/OrderCard';
-import { getAllOrders, updateOrderStatus } from '@/lib/orderStore';
-import { Order, OrderStatus, statusLabels } from '@/types/order';
+import { supabase } from '@/integrations/supabase/client';
+import { OrderStatus, statusLabels } from '@/types/order';
 import { LayoutDashboard, Package, Clock, CheckCircle, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import blazentraLogo from '@/assets/blazentra-logo.png';
+
+interface DbOrder {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  phone: string;
+  location: string;
+  category: string;
+  items: { name: string; quantity: number; price: number }[];
+  delivery_instructions: string | null;
+  status: string;
+  payment_status: string;
+  total_amount: number;
+  created_at: string;
+  updated_at: string;
+  mpesa_transaction_code: string | null;
+}
 
 const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.ElementType }[] = [
   { status: 'all', label: 'All Orders', icon: LayoutDashboard },
@@ -16,22 +33,57 @@ const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.E
 ];
 
 const AdminDashboard = () => {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<DbOrder[]>([]);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadOrders();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel('orders-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        () => {
+          loadOrders();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
-  const loadOrders = () => {
-    setOrders(getAllOrders());
+  const loadOrders = async () => {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error loading orders:', error);
+      toast.error('Failed to load orders');
+    } else {
+      setOrders((data || []) as unknown as DbOrder[]);
+    }
+    setLoading(false);
   };
 
-  const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
-    const updatedOrder = updateOrderStatus(orderId, newStatus);
-    if (updatedOrder) {
+  const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+    const { error } = await supabase
+      .from('orders')
+      .update({ status: newStatus })
+      .eq('id', orderId);
+
+    if (error) {
+      console.error('Error updating order:', error);
+      toast.error('Failed to update order status');
+    } else {
+      toast.success(`Order updated to ${statusLabels[newStatus]}`);
       loadOrders();
-      toast.success(`Order ${orderId} updated to ${statusLabels[newStatus]}`);
     }
   };
 
@@ -47,6 +99,35 @@ const AdminDashboard = () => {
     onway: orders.filter(o => o.status === 'onway').length,
     delivered: orders.filter(o => o.status === 'delivered').length,
   };
+
+  // Transform DB order to component format
+  const transformOrder = (dbOrder: DbOrder) => ({
+    id: dbOrder.order_number || dbOrder.id,
+    dbId: dbOrder.id,
+    customerName: dbOrder.customer_name,
+    phone: dbOrder.phone,
+    location: dbOrder.location,
+    category: dbOrder.category as any,
+    items: dbOrder.items,
+    deliveryInstructions: dbOrder.delivery_instructions || undefined,
+    status: dbOrder.status as OrderStatus,
+    paymentStatus: dbOrder.payment_status,
+    totalAmount: dbOrder.total_amount,
+    createdAt: new Date(dbOrder.created_at),
+    updatedAt: new Date(dbOrder.updated_at),
+    mpesaTransactionCode: dbOrder.mpesa_transaction_code,
+  });
+
+  if (loading) {
+    return (
+      <div className="min-h-screen py-8 bg-secondary/30 flex items-center justify-center">
+        <div className="text-center">
+          <Package className="w-12 h-12 text-primary mx-auto mb-4 animate-pulse" />
+          <p className="text-muted-foreground">Loading orders...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen py-8 bg-secondary/30">
@@ -103,9 +184,9 @@ const AdminDashboard = () => {
             {filteredOrders.map((order) => (
               <OrderCard
                 key={order.id}
-                order={order}
+                order={transformOrder(order)}
                 showActions
-                onStatusChange={handleStatusChange}
+                onStatusChange={(_, newStatus) => handleStatusChange(order.id, newStatus)}
               />
             ))}
           </div>
