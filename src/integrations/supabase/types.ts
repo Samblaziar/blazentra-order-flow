@@ -94,7 +94,7 @@ export type Database = {
           items?: Json
           location: string
           mpesa_transaction_code?: string | null
-          order_number: string
+          order_number?: string
           payment_status?: string
           phone: string
           status?: string
