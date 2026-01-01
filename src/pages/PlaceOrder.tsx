@@ -182,7 +182,7 @@ const PlaceOrder = () => {
           phone: formData.phone,
           location: formData.location,
           category: selectedCategory,
-          items: validItems as unknown as Record<string, unknown>,
+          items: JSON.parse(JSON.stringify(validItems)),
           delivery_instructions: formData.deliveryInstructions || null,
           total_amount: totalAmount,
           vendor_id: selectedVendor?.id || null,
