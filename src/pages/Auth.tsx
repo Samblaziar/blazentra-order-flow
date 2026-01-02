@@ -4,17 +4,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Store } from 'lucide-react';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
 type AuthMode = 'login' | 'signup';
-type UserType = 'admin' | 'vendor';
 
 const Auth = () => {
   const navigate = useNavigate();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [userType, setUserType] = useState<UserType>('vendor');
   const [isLoading, setIsLoading] = useState(false);
+  const [isFirstUser, setIsFirstUser] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -22,18 +21,19 @@ const Auth = () => {
     businessName: '',
     phone: '',
   });
+  const [signupAsVendor, setSignupAsVendor] = useState(false);
 
   useEffect(() => {
+    checkIfFirstUser();
+    
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
-        // Redirect based on user role
         setTimeout(() => {
           checkUserRoleAndRedirect(session.user.id);
         }, 0);
       }
     });
 
-    // Check existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         checkUserRoleAndRedirect(session.user.id);
@@ -42,6 +42,14 @@ const Auth = () => {
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const checkIfFirstUser = async () => {
+    const { count } = await supabase
+      .from('user_roles')
+      .select('*', { count: 'exact', head: true });
+    
+    setIsFirstUser(count === 0);
+  };
 
   const checkUserRoleAndRedirect = async (userId: string) => {
     const { data: roles } = await supabase
@@ -82,23 +90,35 @@ const Auth = () => {
         if (error) throw error;
 
         if (data.user) {
-          // Assign role
-          await supabase.from('user_roles').insert({
-            user_id: data.user.id,
-            role: userType,
-          });
+          // First user becomes admin automatically
+          if (isFirstUser) {
+            await supabase.from('user_roles').insert({
+              user_id: data.user.id,
+              role: 'admin',
+            });
+            toast.success('Admin account created! You are the first admin.');
+          } else if (signupAsVendor) {
+            // Vendor signup
+            await supabase.from('user_roles').insert({
+              user_id: data.user.id,
+              role: 'vendor',
+            });
 
-          // If vendor, create vendor profile
-          if (userType === 'vendor') {
             await supabase.from('vendors').insert({
               user_id: data.user.id,
               business_name: formData.businessName,
               phone: formData.phone,
               email: formData.email,
             });
+            toast.success('Vendor account created!');
+          } else {
+            // Regular user
+            await supabase.from('user_roles').insert({
+              user_id: data.user.id,
+              role: 'user',
+            });
+            toast.success('Account created successfully!');
           }
-
-          toast.success('Account created successfully!');
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -111,7 +131,11 @@ const Auth = () => {
       }
     } catch (error: any) {
       console.error('Auth error:', error);
-      toast.error(error.message || 'Authentication failed');
+      if (error.message?.includes('already registered')) {
+        toast.error('This email is already registered. Please sign in instead.');
+      } else {
+        toast.error(error.message || 'Authentication failed');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -123,39 +147,36 @@ const Auth = () => {
         <div className="text-center mb-8">
           <img src={blazentraLogo} alt="BLAZENTRA" className="h-16 mx-auto mb-4" />
           <h1 className="text-2xl font-bold">
-            {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+            {mode === 'login' ? 'Welcome Back' : isFirstUser ? 'Create Admin Account' : 'Create Account'}
           </h1>
           <p className="text-muted-foreground mt-2">
             {mode === 'login' 
               ? 'Sign in to manage your orders' 
-              : 'Join BLAZENTRA as a vendor or admin'}
+              : isFirstUser 
+                ? 'You will be the first admin of BLAZENTRA'
+                : 'Join BLAZENTRA'}
           </p>
+          {isFirstUser && mode === 'signup' && (
+            <div className="mt-3 bg-primary/10 text-primary px-4 py-2 rounded-lg text-sm font-medium">
+              🎉 First user signup - You'll become the admin!
+            </div>
+          )}
         </div>
 
         <div className="bg-card rounded-2xl p-6 shadow-elevated">
-          {mode === 'signup' && (
-            <div className="flex gap-2 mb-6">
+          {mode === 'signup' && !isFirstUser && (
+            <div className="mb-6">
               <button
                 type="button"
-                onClick={() => setUserType('vendor')}
-                className={`flex-1 py-3 px-4 rounded-xl font-medium transition-all ${
-                  userType === 'vendor'
+                onClick={() => setSignupAsVendor(!signupAsVendor)}
+                className={`w-full py-3 px-4 rounded-xl font-medium transition-all flex items-center justify-center gap-2 ${
+                  signupAsVendor
                     ? 'gradient-accent text-white'
                     : 'bg-secondary text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Vendor
-              </button>
-              <button
-                type="button"
-                onClick={() => setUserType('admin')}
-                className={`flex-1 py-3 px-4 rounded-xl font-medium transition-all ${
-                  userType === 'admin'
-                    ? 'gradient-hero text-white'
-                    : 'bg-secondary text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Admin
+                <Store className="w-5 h-5" />
+                {signupAsVendor ? 'Signing up as Vendor' : 'Sign up as Vendor?'}
               </button>
             </div>
           )}
@@ -178,7 +199,7 @@ const Auth = () => {
                   </div>
                 </div>
 
-                {userType === 'vendor' && (
+                {signupAsVendor && (
                   <>
                     <div>
                       <label className="block text-sm font-medium mb-1.5">Business Name</label>
@@ -249,7 +270,7 @@ const Auth = () => {
                 'Please wait...'
               ) : (
                 <>
-                  {mode === 'login' ? 'Sign In' : 'Create Account'}
+                  {mode === 'login' ? 'Sign In' : isFirstUser ? 'Create Admin Account' : 'Create Account'}
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}
