@@ -124,20 +124,50 @@ export function OrderCard({ order, showActions, onStatusChange }: OrderCardProps
 
       {/* Status Actions */}
       {showActions && onStatusChange && (
-        <div className="flex flex-wrap gap-2 pt-4 border-t border-border">
-          {statuses.map((status) => (
+        <div className="pt-4 border-t border-border space-y-3">
+          {/* Quick Progress Button */}
+          {order.status !== 'delivered' && (
             <button
-              key={status}
-              onClick={() => onStatusChange(order.dbId || order.id, status)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                order.status === status
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
-              }`}
+              onClick={() => {
+                const nextStatus = statuses[statuses.indexOf(order.status) + 1];
+                if (nextStatus) onStatusChange(order.dbId || order.id, nextStatus);
+              }}
+              className="w-full py-3 px-4 rounded-xl font-semibold text-sm gradient-accent text-white hover:opacity-90 transition-all flex items-center justify-center gap-2"
             >
-              {status === 'onway' ? 'On Way' : status.charAt(0).toUpperCase() + status.slice(1)}
+              <span>→</span>
+              Move to: {(() => {
+                const next = statuses[statuses.indexOf(order.status) + 1];
+                return next === 'onway' ? 'On the Way' : next ? next.charAt(0).toUpperCase() + next.slice(1) : '';
+              })()}
             </button>
-          ))}
+          )}
+          
+          {/* All Status Buttons */}
+          <div className="flex flex-wrap gap-2">
+            {statuses.map((status, index) => {
+              const isCompleted = statuses.indexOf(order.status) >= index;
+              const isCurrent = order.status === status;
+              
+              return (
+                <button
+                  key={status}
+                  onClick={() => onStatusChange(order.dbId || order.id, status)}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
+                    isCurrent
+                      ? 'bg-primary text-primary-foreground shadow-md ring-2 ring-primary/30'
+                      : isCompleted
+                      ? 'bg-green-500/20 text-green-700 hover:bg-green-500/30'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${
+                    isCurrent ? 'bg-white' : isCompleted ? 'bg-green-500' : 'bg-muted-foreground/50'
+                  }`} />
+                  {status === 'onway' ? 'On Way' : status.charAt(0).toUpperCase() + status.slice(1)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
