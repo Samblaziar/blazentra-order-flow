@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import PlaceOrder from "./pages/PlaceOrder";
 import TrackOrder from "./pages/TrackOrder";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminManagement from "./pages/AdminManagement";
 import VendorDashboard from "./pages/VendorDashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -16,7 +17,7 @@ const queryClient = new QueryClient();
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const hideHeader = ['/auth', '/vendor'].includes(location.pathname);
+  const hideHeader = ['/auth', '/vendor', '/admin/manage'].includes(location.pathname);
   
   return (
     <>
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/order" element={<PlaceOrder />} />
             <Route path="/track" element={<TrackOrder />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/manage" element={<AdminManagement />} />
             <Route path="/vendor" element={<VendorDashboard />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="*" element={<NotFound />} />

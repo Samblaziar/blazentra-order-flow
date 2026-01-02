@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { OrderCard } from '@/components/OrderCard';
 import { supabase } from '@/integrations/supabase/client';
 import { OrderStatus, statusLabels } from '@/types/order';
-import { LayoutDashboard, Package, Clock, CheckCircle, Truck } from 'lucide-react';
+import { LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
 interface DbOrder {
@@ -33,6 +35,7 @@ const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.E
 ];
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<DbOrder[]>([]);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [loading, setLoading] = useState(true);
@@ -73,6 +76,9 @@ const AdminDashboard = () => {
   };
 
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+    // Find the order to get customer phone
+    const order = orders.find(o => o.id === orderId);
+    
     const { error } = await supabase
       .from('orders')
       .update({ status: newStatus })
@@ -84,6 +90,32 @@ const AdminDashboard = () => {
     } else {
       toast.success(`Order updated to ${statusLabels[newStatus]}`);
       loadOrders();
+
+      // Send SMS notification to customer
+      if (order) {
+        const statusMessages: Record<OrderStatus, string> = {
+          pending: 'Your order has been received and is pending.',
+          preparing: 'Great news! Your order is now being prepared.',
+          ready: 'Your order is ready for delivery!',
+          onway: 'Your order is on the way! Expect delivery soon.',
+          delivered: 'Your order has been delivered. Thank you for choosing BLAZENTRA!',
+        };
+
+        try {
+          await supabase.functions.invoke('send-sms', {
+            body: {
+              to: order.phone,
+              message: `BLAZENTRA Order ${order.order_number}: ${statusMessages[newStatus]}`,
+              orderId: order.id,
+              type: 'status_update',
+            },
+          });
+          console.log('SMS notification sent');
+        } catch (smsError) {
+          console.error('Failed to send SMS:', smsError);
+          // Don't show error to admin, SMS is secondary
+        }
+      }
     }
   };
 
@@ -134,14 +166,20 @@ const AdminDashboard = () => {
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 rounded-xl overflow-hidden shadow-lg">
-              <img src={blazentraLogo} alt="BLAZENTRA" className="w-full h-full object-cover" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl overflow-hidden shadow-lg">
+                <img src={blazentraLogo} alt="BLAZENTRA" className="w-full h-full object-cover" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+                <p className="text-muted-foreground text-sm">Manage and track all orders</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-              <p className="text-muted-foreground text-sm">Manage and track all orders</p>
-            </div>
+            <Button variant="outline" onClick={() => navigate('/admin/manage')}>
+              <Settings className="w-4 h-4 mr-2" />
+              Manage Users
+            </Button>
           </div>
         </div>
 
