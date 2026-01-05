@@ -4,8 +4,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { ImageUpload } from '@/components/ImageUpload';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save } from 'lucide-react';
+import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
@@ -44,6 +45,7 @@ const VendorDashboard = () => {
     description: '',
     price: '',
     category: 'fast-food' as ServiceCategory,
+    image_url: '' as string | null,
   });
 
   useEffect(() => {
@@ -121,6 +123,7 @@ const VendorDashboard = () => {
       description: productForm.description || null,
       price: parseFloat(productForm.price),
       category: productForm.category,
+      image_url: productForm.image_url || null,
       is_available: true,
     };
 
@@ -151,7 +154,7 @@ const VendorDashboard = () => {
 
     setShowProductForm(false);
     setEditingProduct(null);
-    setProductForm({ name: '', description: '', price: '', category: 'fast-food' });
+    setProductForm({ name: '', description: '', price: '', category: 'fast-food', image_url: null });
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -177,6 +180,7 @@ const VendorDashboard = () => {
       description: product.description || '',
       price: product.price.toString(),
       category: product.category as ServiceCategory,
+      image_url: product.image_url,
     });
     setShowProductForm(true);
   };
@@ -255,7 +259,7 @@ const VendorDashboard = () => {
                 variant="accent"
                 onClick={() => {
                   setEditingProduct(null);
-                  setProductForm({ name: '', description: '', price: '', category: 'fast-food' });
+                  setProductForm({ name: '', description: '', price: '', category: 'fast-food', image_url: null });
                   setShowProductForm(true);
                 }}
               >
@@ -311,6 +315,17 @@ const VendorDashboard = () => {
                       rows={2}
                     />
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1.5 flex items-center gap-2">
+                      <Image className="w-4 h-4" />
+                      Product Image
+                    </label>
+                    <ImageUpload
+                      currentImage={productForm.image_url}
+                      onUpload={(url) => setProductForm({ ...productForm, image_url: url })}
+                      onRemove={() => setProductForm({ ...productForm, image_url: null })}
+                    />
+                  </div>
                   <div className="flex gap-2">
                     <Button type="submit" variant="accent">
                       <Save className="w-4 h-4 mr-2" />
@@ -339,31 +354,53 @@ const VendorDashboard = () => {
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {products.map((product) => (
-                  <div key={product.id} className="bg-card rounded-xl p-4 shadow-card">
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-bold">{product.name}</h3>
-                      <span className="text-accent font-bold">Ksh {product.price}</span>
+                  <div key={product.id} className="bg-card rounded-xl overflow-hidden shadow-card">
+                    {/* Product Image */}
+                    <div className="h-32 bg-secondary relative">
+                      {product.image_url ? (
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Package className="w-10 h-10 text-muted-foreground/30" />
+                        </div>
+                      )}
+                      {!product.is_available && (
+                        <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
+                          <span className="text-xs font-medium text-muted-foreground">Unavailable</span>
+                        </div>
+                      )}
                     </div>
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {product.description || 'No description'}
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs bg-secondary px-2 py-1 rounded-full">
-                        {categoryLabels[product.category as ServiceCategory] || product.category}
-                      </span>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => handleEditProduct(product)}
-                          className="p-2 hover:bg-secondary rounded-lg"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteProduct(product.id)}
-                          className="p-2 hover:bg-destructive/10 text-destructive rounded-lg"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                    
+                    <div className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-bold">{product.name}</h3>
+                        <span className="text-accent font-bold">Ksh {product.price}</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                        {product.description || 'No description'}
+                      </p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs bg-secondary px-2 py-1 rounded-full">
+                          {categoryLabels[product.category as ServiceCategory] || product.category}
+                        </span>
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => handleEditProduct(product)}
+                            className="p-2 hover:bg-secondary rounded-lg"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteProduct(product.id)}
+                            className="p-2 hover:bg-destructive/10 text-destructive rounded-lg"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

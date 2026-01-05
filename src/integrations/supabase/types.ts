@@ -129,6 +129,42 @@ export type Database = {
           },
         ]
       }
+      pricing_rules: {
+        Row: {
+          base_fee: number
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          min_order_value: number
+          per_item_rate: number
+          per_km_rate: number
+          updated_at: string
+        }
+        Insert: {
+          base_fee?: number
+          category: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          min_order_value?: number
+          per_item_rate?: number
+          per_km_rate?: number
+          updated_at?: string
+        }
+        Update: {
+          base_fee?: number
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          min_order_value?: number
+          per_item_rate?: number
+          per_km_rate?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

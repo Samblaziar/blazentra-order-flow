@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CategoryCard } from '@/components/CategoryCard';
 import { MpesaPayment } from '@/components/MpesaPayment';
+import { ProductCard } from '@/components/ProductCard';
+import { PricingCalculator } from '@/components/PricingCalculator';
 import { ServiceCategory, categoryLabels } from '@/types/order';
 import { supabase } from '@/integrations/supabase/client';
 import { Plus, Minus, Trash2, ArrowRight, ShoppingBag, Store } from 'lucide-react';
@@ -39,6 +41,8 @@ interface VendorProduct {
   description: string | null;
   price: number;
   vendor_id: string;
+  image_url: string | null;
+  is_available: boolean;
 }
 
 const PlaceOrder = () => {
@@ -62,6 +66,7 @@ const PlaceOrder = () => {
   const [items, setItems] = useState<OrderItem[]>([{ name: '', quantity: 1, price: 0 }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
+  const [deliveryFee, setDeliveryFee] = useState(0);
 
   useEffect(() => {
     if (selectedCategory) {
@@ -93,7 +98,7 @@ const PlaceOrder = () => {
   const loadVendorProducts = async (vendorId: string) => {
     const { data } = await supabase
       .from('vendor_products')
-      .select('id, name, description, price, vendor_id')
+      .select('id, name, description, price, vendor_id, image_url, is_available')
       .eq('vendor_id', vendorId)
       .eq('is_available', true);
 
@@ -151,7 +156,9 @@ const PlaceOrder = () => {
     toast.success(`${product.name} added to order`);
   };
 
-  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const itemsTotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const totalAmount = itemsTotal + deliveryFee;
+  const validItemCount = items.filter(item => item.name && item.price > 0).length;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,6 +202,23 @@ const PlaceOrder = () => {
       if (error) throw error;
 
       toast.success(`Order ${order.order_number} created!`);
+      
+      // Send SMS notification to customer
+      try {
+        await supabase.functions.invoke('send-sms', {
+          body: {
+            to: formData.phone,
+            message: `Thank you for your order with BLAZENTRA! Order ${order.order_number} has been placed successfully. Total: Ksh ${totalAmount}. We will notify you when your order is being prepared.`,
+            orderId: order.id,
+            type: 'order_confirmation',
+          },
+        });
+        console.log('Order confirmation SMS sent');
+      } catch (smsError) {
+        console.error('Failed to send SMS:', smsError);
+        // Don't block order flow for SMS failure
+      }
+
       setCreatedOrder({
         id: order.id,
         orderNumber: order.order_number,
@@ -318,27 +342,17 @@ const PlaceOrder = () => {
               </div>
             )}
 
-            {/* Vendor Products */}
+            {/* Vendor Products with Images */}
             {selectedVendor && vendorProducts.length > 0 && (
               <div className="bg-card rounded-2xl p-6 shadow-elevated mb-6">
                 <h2 className="font-bold text-lg mb-4">Menu from {selectedVendor.business_name}</h2>
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {vendorProducts.map((product) => (
-                    <button
+                    <ProductCard
                       key={product.id}
-                      onClick={() => addProductToOrder(product)}
-                      className="p-3 bg-secondary/50 rounded-xl text-left hover:bg-secondary transition-all"
-                    >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="font-medium">{product.name}</div>
-                          {product.description && (
-                            <div className="text-xs text-muted-foreground">{product.description}</div>
-                          )}
-                        </div>
-                        <span className="text-accent font-bold">Ksh {product.price}</span>
-                      </div>
-                    </button>
+                      product={product}
+                      onAdd={() => addProductToOrder(product)}
+                    />
                   ))}
                 </div>
               </div>
@@ -473,31 +487,32 @@ const PlaceOrder = () => {
                 />
               </div>
 
-              {/* Order Summary */}
-              <div className="bg-accent/5 border-2 border-accent/20 rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="font-bold text-lg">Order Total</span>
-                  <span className="text-2xl font-bold text-accent">Ksh {totalAmount}</span>
-                </div>
-                
-                <Button 
-                  type="submit" 
-                  variant="accent" 
-                  size="lg" 
-                  className="w-full"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    'Placing Order...'
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-5 h-5" />
-                      Continue to Payment
-                      <ArrowRight className="w-5 h-5" />
-                    </>
-                  )}
-                </Button>
-              </div>
+              {/* Pricing Calculator */}
+              <PricingCalculator
+                category={selectedCategory}
+                itemCount={validItemCount}
+                itemsTotal={itemsTotal}
+                onDeliveryFeeChange={setDeliveryFee}
+              />
+
+              {/* Submit Button */}
+              <Button 
+                type="submit" 
+                variant="accent" 
+                size="lg" 
+                className="w-full"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  'Placing Order...'
+                ) : (
+                  <>
+                    <ShoppingBag className="w-5 h-5" />
+                    Continue to Payment (Ksh {totalAmount.toLocaleString()})
+                    <ArrowRight className="w-5 h-5" />
+                  </>
+                )}
+              </Button>
             </form>
           </div>
         )}
