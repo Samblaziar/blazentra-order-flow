@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { CategoryCard } from '@/components/CategoryCard';
 import { ServiceCategory } from '@/types/order';
-import { ArrowRight, Truck, Clock, Shield, MapPin } from 'lucide-react';
+import { ArrowRight, Truck, Clock, Shield, MapPin, Store } from 'lucide-react';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
 const categories: ServiceCategory[] = [
@@ -135,15 +135,27 @@ const Index = () => {
           <p className="text-white/80 mb-8 max-w-xl mx-auto">
             Experience the convenience of door-to-door shopping and delivery with BLAZENTRA GROUP
           </p>
-          <Link to="/order">
-            <Button 
-              size="lg" 
-              className="bg-white text-primary hover:bg-white/90 shadow-elevated-lg font-bold"
-            >
-              Get Started
-              <ArrowRight className="w-5 h-5" />
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link to="/order">
+              <Button 
+                size="lg" 
+                className="bg-white text-primary hover:bg-white/90 shadow-elevated-lg font-bold w-full sm:w-auto"
+              >
+                Get Started
+                <ArrowRight className="w-5 h-5" />
+              </Button>
+            </Link>
+            <Link to="/vendor/register">
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="border-white text-white hover:bg-white/10 font-bold w-full sm:w-auto"
+              >
+                <Store className="w-5 h-5" />
+                Become a Vendor
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 

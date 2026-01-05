@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { OrderCard } from '@/components/OrderCard';
 import { supabase } from '@/integrations/supabase/client';
 import { OrderStatus, statusLabels } from '@/types/order';
-import { LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings } from 'lucide-react';
+import { LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, CheckSquare, Square, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import blazentraLogo from '@/assets/blazentra-logo.png';
@@ -34,11 +34,15 @@ const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.E
   { status: 'delivered', label: 'Delivered', icon: CheckCircle },
 ];
 
+const statuses: OrderStatus[] = ['pending', 'preparing', 'ready', 'onway', 'delivered'];
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<DbOrder[]>([]);
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [loading, setLoading] = useState(true);
+  const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
+  const [bulkMode, setBulkMode] = useState(false);
 
   useEffect(() => {
     loadOrders();
@@ -119,6 +123,76 @@ const AdminDashboard = () => {
     }
   };
 
+  // Bulk actions
+  const toggleSelectOrder = (orderId: string) => {
+    const newSelected = new Set(selectedOrders);
+    if (newSelected.has(orderId)) {
+      newSelected.delete(orderId);
+    } else {
+      newSelected.add(orderId);
+    }
+    setSelectedOrders(newSelected);
+  };
+
+  const selectAllFiltered = () => {
+    const allIds = new Set(filteredOrders.map(o => o.id));
+    setSelectedOrders(allIds);
+  };
+
+  const clearSelection = () => {
+    setSelectedOrders(new Set());
+    setBulkMode(false);
+  };
+
+  const bulkUpdateStatus = async (newStatus: OrderStatus) => {
+    if (selectedOrders.size === 0) {
+      toast.error('No orders selected');
+      return;
+    }
+
+    const orderIds = Array.from(selectedOrders);
+    
+    const { error } = await supabase
+      .from('orders')
+      .update({ status: newStatus })
+      .in('id', orderIds);
+
+    if (error) {
+      console.error('Bulk update error:', error);
+      toast.error('Failed to update orders');
+    } else {
+      toast.success(`${orderIds.length} orders updated to ${statusLabels[newStatus]}`);
+      
+      // Send SMS notifications for each order
+      const selectedOrderDetails = orders.filter(o => selectedOrders.has(o.id));
+      const statusMessages: Record<OrderStatus, string> = {
+        pending: 'Your order has been received and is pending.',
+        preparing: 'Great news! Your order is now being prepared.',
+        ready: 'Your order is ready for delivery!',
+        onway: 'Your order is on the way! Expect delivery soon.',
+        delivered: 'Your order has been delivered. Thank you for choosing BLAZENTRA!',
+      };
+
+      for (const order of selectedOrderDetails) {
+        try {
+          await supabase.functions.invoke('send-sms', {
+            body: {
+              to: order.phone,
+              message: `BLAZENTRA Order ${order.order_number}: ${statusMessages[newStatus]}`,
+              orderId: order.id,
+              type: 'status_update',
+            },
+          });
+        } catch (smsError) {
+          console.error('Failed to send SMS:', smsError);
+        }
+      }
+
+      loadOrders();
+      clearSelection();
+    }
+  };
+
   const filteredOrders = filter === 'all' 
     ? orders 
     : orders.filter(order => order.status === filter);
@@ -183,6 +257,53 @@ const AdminDashboard = () => {
           </div>
         </div>
 
+        {/* Bulk Actions Bar */}
+        <div className="bg-card rounded-2xl p-4 shadow-elevated mb-6">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center gap-3">
+              <Button
+                variant={bulkMode ? "accent" : "outline"}
+                onClick={() => {
+                  setBulkMode(!bulkMode);
+                  if (bulkMode) clearSelection();
+                }}
+              >
+                <CheckSquare className="w-4 h-4 mr-2" />
+                {bulkMode ? 'Cancel Selection' : 'Bulk Actions'}
+              </Button>
+              
+              {bulkMode && (
+                <>
+                  <Button variant="outline" size="sm" onClick={selectAllFiltered}>
+                    Select All ({filteredOrders.length})
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    {selectedOrders.size} selected
+                  </span>
+                </>
+              )}
+            </div>
+            
+            {bulkMode && selectedOrders.size > 0 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm text-muted-foreground mr-2">Move to:</span>
+                {statuses.map((status) => (
+                  <Button
+                    key={status}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => bulkUpdateStatus(status)}
+                    className="text-xs"
+                  >
+                    <ArrowRight className="w-3 h-3 mr-1" />
+                    {status === 'onway' ? 'On Way' : status.charAt(0).toUpperCase() + status.slice(1)}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Stats Overview */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           {statusFilters.map(({ status, label, icon: Icon }) => (
@@ -220,12 +341,30 @@ const AdminDashboard = () => {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={transformOrder(order)}
-                showActions
-                onStatusChange={(_, newStatus) => handleStatusChange(order.id, newStatus)}
-              />
+              <div key={order.id} className="relative">
+                {/* Selection Checkbox for Bulk Mode */}
+                {bulkMode && (
+                  <button
+                    onClick={() => toggleSelectOrder(order.id)}
+                    className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                      selectedOrders.has(order.id)
+                        ? 'gradient-accent text-white'
+                        : 'bg-background/80 backdrop-blur border border-border hover:bg-accent/10'
+                    }`}
+                  >
+                    {selectedOrders.has(order.id) ? (
+                      <CheckSquare className="w-5 h-5" />
+                    ) : (
+                      <Square className="w-5 h-5" />
+                    )}
+                  </button>
+                )}
+                <OrderCard
+                  order={transformOrder(order)}
+                  showActions={!bulkMode}
+                  onStatusChange={(_, newStatus) => handleStatusChange(order.id, newStatus)}
+                />
+              </div>
             ))}
           </div>
         )}
