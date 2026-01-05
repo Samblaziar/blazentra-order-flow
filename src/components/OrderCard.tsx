@@ -1,6 +1,7 @@
 import { categoryLabels, OrderStatus } from '@/types/order';
 import { StatusBadge } from './StatusBadge';
-import { MapPin, Phone, Clock, ShoppingBag, CreditCard } from 'lucide-react';
+import { OrderProgress } from './OrderProgress';
+import { MapPin, Phone, Clock, ShoppingBag, CreditCard, ArrowRight, CheckCircle } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 interface OrderItem {
@@ -122,28 +123,40 @@ export function OrderCard({ order, showActions, onStatusChange }: OrderCardProps
         </div>
       )}
 
+      {/* Status Timeline */}
+      {showActions && (
+        <div className="border-t border-border pt-4">
+          <OrderProgress currentStatus={order.status} />
+        </div>
+      )}
+
       {/* Status Actions */}
       {showActions && onStatusChange && (
-        <div className="pt-4 border-t border-border space-y-3">
-          {/* Quick Progress Button */}
-          {order.status !== 'delivered' && (
+        <div className="pt-4 border-t border-border space-y-4">
+          {/* Primary Action - Next Status Button */}
+          {order.status !== 'delivered' ? (
             <button
               onClick={() => {
                 const nextStatus = statuses[statuses.indexOf(order.status) + 1];
                 if (nextStatus) onStatusChange(order.dbId || order.id, nextStatus);
               }}
-              className="w-full py-3 px-4 rounded-xl font-semibold text-sm gradient-accent text-white hover:opacity-90 transition-all flex items-center justify-center gap-2"
+              className="w-full py-4 px-6 rounded-xl font-bold text-base gradient-accent text-white hover:opacity-90 transition-all flex items-center justify-center gap-3 shadow-lg hover:shadow-xl active:scale-[0.98]"
             >
-              <span>→</span>
+              <ArrowRight className="w-5 h-5" />
               Move to: {(() => {
                 const next = statuses[statuses.indexOf(order.status) + 1];
                 return next === 'onway' ? 'On the Way' : next ? next.charAt(0).toUpperCase() + next.slice(1) : '';
               })()}
             </button>
+          ) : (
+            <div className="w-full py-4 px-6 rounded-xl font-bold text-base bg-green-500/20 text-green-700 flex items-center justify-center gap-3">
+              <CheckCircle className="w-5 h-5" />
+              Order Completed
+            </div>
           )}
           
-          {/* All Status Buttons */}
-          <div className="flex flex-wrap gap-2">
+          {/* All Status Buttons - Grid Layout */}
+          <div className="grid grid-cols-5 gap-2">
             {statuses.map((status, index) => {
               const isCompleted = statuses.indexOf(order.status) >= index;
               const isCurrent = order.status === status;
@@ -152,18 +165,20 @@ export function OrderCard({ order, showActions, onStatusChange }: OrderCardProps
                 <button
                   key={status}
                   onClick={() => onStatusChange(order.dbId || order.id, status)}
-                  className={`px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
+                  className={`py-3 px-2 rounded-xl text-xs font-semibold transition-all flex flex-col items-center gap-1 active:scale-95 ${
                     isCurrent
-                      ? 'bg-primary text-primary-foreground shadow-md ring-2 ring-primary/30'
+                      ? 'bg-primary text-primary-foreground shadow-lg ring-2 ring-primary/40'
                       : isCompleted
-                      ? 'bg-green-500/20 text-green-700 hover:bg-green-500/30'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                      ? 'bg-green-500/20 text-green-700 hover:bg-green-500/30 shadow-sm'
+                      : 'bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${
-                    isCurrent ? 'bg-white' : isCompleted ? 'bg-green-500' : 'bg-muted-foreground/50'
+                  <span className={`w-3 h-3 rounded-full ${
+                    isCurrent ? 'bg-white' : isCompleted ? 'bg-green-500' : 'bg-muted-foreground/40'
                   }`} />
-                  {status === 'onway' ? 'On Way' : status.charAt(0).toUpperCase() + status.slice(1)}
+                  <span className="truncate w-full text-center">
+                    {status === 'onway' ? 'On Way' : status === 'preparing' ? 'Prep' : status.charAt(0).toUpperCase() + status.slice(1)}
+                  </span>
                 </button>
               );
             })}
