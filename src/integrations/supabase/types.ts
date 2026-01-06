@@ -14,6 +14,119 @@ export type Database = {
   }
   public: {
     Tables: {
+      category_images: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      customer_loyalty: {
+        Row: {
+          created_at: string
+          customer_name: string | null
+          id: string
+          phone: string
+          tier: string
+          total_orders: number
+          total_points: number
+          total_spent: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          phone: string
+          tier?: string
+          total_orders?: number
+          total_points?: number
+          total_spent?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          phone?: string
+          tier?: string
+          total_orders?: number
+          total_points?: number
+          total_spent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      delivery_tracking: {
+        Row: {
+          created_at: string
+          driver_name: string | null
+          driver_phone: string | null
+          estimated_arrival: string | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          notes: string | null
+          order_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          driver_name?: string | null
+          driver_phone?: string | null
+          estimated_arrival?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          order_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          driver_name?: string | null
+          driver_phone?: string | null
+          estimated_arrival?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          order_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_tracking_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mpesa_payments: {
         Row: {
           amount: number
@@ -78,6 +191,7 @@ export type Database = {
           location: string
           mpesa_transaction_code: string | null
           order_number: string
+          payment_method: string
           payment_status: string
           phone: string
           status: string
@@ -95,6 +209,7 @@ export type Database = {
           location: string
           mpesa_transaction_code?: string | null
           order_number?: string
+          payment_method?: string
           payment_status?: string
           phone: string
           status?: string
@@ -112,6 +227,7 @@ export type Database = {
           location?: string
           mpesa_transaction_code?: string | null
           order_number?: string
+          payment_method?: string
           payment_status?: string
           phone?: string
           status?: string
@@ -265,6 +381,7 @@ export type Database = {
       }
       vendors: {
         Row: {
+          approval_status: string
           business_name: string
           categories: string[]
           created_at: string
@@ -279,6 +396,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          approval_status?: string
           business_name: string
           categories?: string[]
           created_at?: string
@@ -293,6 +411,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          approval_status?: string
           business_name?: string
           categories?: string[]
           created_at?: string

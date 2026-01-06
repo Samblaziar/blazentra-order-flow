@@ -7,9 +7,11 @@ import { CategoryCard } from '@/components/CategoryCard';
 import { MpesaPayment } from '@/components/MpesaPayment';
 import { ProductCard } from '@/components/ProductCard';
 import { PricingCalculator } from '@/components/PricingCalculator';
+import { PaymentMethodSelector } from '@/components/PaymentMethodSelector';
+import { LoyaltyCard } from '@/components/LoyaltyCard';
 import { ServiceCategory, categoryLabels } from '@/types/order';
 import { supabase } from '@/integrations/supabase/client';
-import { Plus, Minus, Trash2, ArrowRight, ShoppingBag, Store } from 'lucide-react';
+import { Plus, Minus, Trash2, ArrowRight, ShoppingBag, Store, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const categories: ServiceCategory[] = [
@@ -67,6 +69,7 @@ const PlaceOrder = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
   const [deliveryFee, setDeliveryFee] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'delivery'>('mpesa');
 
   useEffect(() => {
     if (selectedCategory) {
@@ -194,7 +197,8 @@ const PlaceOrder = () => {
           total_amount: totalAmount,
           vendor_id: selectedVendor?.id || null,
           status: 'pending',
-          payment_status: 'pending',
+          payment_status: paymentMethod === 'delivery' ? 'pay_on_delivery' : 'pending',
+          payment_method: paymentMethod,
         }])
         .select('id, order_number, total_amount')
         .single();
@@ -203,12 +207,49 @@ const PlaceOrder = () => {
 
       toast.success(`Order ${order.order_number} created!`);
       
+      // Update or create loyalty points (1 point per Ksh 10)
+      const pointsEarned = Math.floor(totalAmount / 10);
+      try {
+        const { data: existingLoyalty } = await supabase
+          .from('customer_loyalty')
+          .select('*')
+          .eq('phone', formData.phone)
+          .maybeSingle();
+
+        if (existingLoyalty) {
+          await supabase
+            .from('customer_loyalty')
+            .update({
+              total_points: existingLoyalty.total_points + pointsEarned,
+              total_orders: existingLoyalty.total_orders + 1,
+              total_spent: existingLoyalty.total_spent + totalAmount,
+              tier: (existingLoyalty.total_points + pointsEarned) >= 5000 ? 'platinum' :
+                    (existingLoyalty.total_points + pointsEarned) >= 1500 ? 'gold' :
+                    (existingLoyalty.total_points + pointsEarned) >= 500 ? 'silver' : 'bronze',
+            })
+            .eq('phone', formData.phone);
+        } else {
+          await supabase
+            .from('customer_loyalty')
+            .insert({
+              phone: formData.phone,
+              customer_name: formData.customerName,
+              total_points: pointsEarned,
+              total_orders: 1,
+              total_spent: totalAmount,
+              tier: 'bronze',
+            });
+        }
+      } catch (loyaltyError) {
+        console.error('Loyalty update error:', loyaltyError);
+      }
+      
       // Send SMS notification to customer
       try {
         await supabase.functions.invoke('send-sms', {
           body: {
             to: formData.phone,
-            message: `Thank you for your order with BLAZENTRA! Order ${order.order_number} has been placed successfully. Total: Ksh ${totalAmount}. We will notify you when your order is being prepared.`,
+            message: `Thank you for your order with BLAZENTRA! Order ${order.order_number} has been placed successfully. Total: Ksh ${totalAmount}. ${paymentMethod === 'delivery' ? 'Pay on delivery.' : 'Complete payment to proceed.'}`,
             orderId: order.id,
             type: 'order_confirmation',
           },
@@ -216,7 +257,6 @@ const PlaceOrder = () => {
         console.log('Order confirmation SMS sent');
       } catch (smsError) {
         console.error('Failed to send SMS:', smsError);
-        // Don't block order flow for SMS failure
       }
 
       setCreatedOrder({
@@ -495,12 +535,23 @@ const PlaceOrder = () => {
                 onDeliveryFeeChange={setDeliveryFee}
               />
 
+              {/* Payment Method Selection */}
+              <PaymentMethodSelector
+                selectedMethod={paymentMethod}
+                onMethodChange={setPaymentMethod}
+              />
+
+              {/* Loyalty Card Preview */}
+              {formData.phone && formData.phone.length >= 9 && (
+                <LoyaltyCard phone={formData.phone} />
+              )}
+
               {/* Submit Button */}
               <Button 
                 type="submit" 
                 variant="accent" 
                 size="lg" 
-                className="w-full"
+                className="w-full h-14 text-lg font-bold"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
@@ -508,7 +559,8 @@ const PlaceOrder = () => {
                 ) : (
                   <>
                     <ShoppingBag className="w-5 h-5" />
-                    Continue to Payment (Ksh {totalAmount.toLocaleString()})
+                    {paymentMethod === 'delivery' ? 'Place Order (Pay on Delivery)' : 'Continue to Payment'}
+                    <span className="ml-2">Ksh {totalAmount.toLocaleString()}</span>
                     <ArrowRight className="w-5 h-5" />
                   </>
                 )}
@@ -521,26 +573,47 @@ const PlaceOrder = () => {
         {step === 3 && createdOrder && (
           <div className="animate-fade-in">
             <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold mb-2">Complete Payment</h1>
+              <h1 className="text-3xl font-bold mb-2">
+                {paymentMethod === 'delivery' ? 'Order Placed!' : 'Complete Payment'}
+              </h1>
               <p className="text-muted-foreground">
-                Order {createdOrder.orderNumber} - Ksh {createdOrder.totalAmount}
+                Order {createdOrder.orderNumber} - Ksh {createdOrder.totalAmount.toLocaleString()}
               </p>
             </div>
 
-            <MpesaPayment
-              orderId={createdOrder.id}
-              orderNumber={createdOrder.orderNumber}
-              amount={createdOrder.totalAmount}
-              phone={formData.phone}
-              onPaymentComplete={handlePaymentComplete}
-            />
+            {paymentMethod === 'delivery' ? (
+              <div className="bg-card rounded-2xl p-8 shadow-elevated text-center">
+                <CheckCircle className="w-20 h-20 text-accent mx-auto mb-4" />
+                <h2 className="text-2xl font-bold mb-2">Order Confirmed!</h2>
+                <p className="text-muted-foreground mb-6">
+                  Your order has been placed successfully. <br />
+                  Pay <span className="font-bold text-accent">Ksh {createdOrder.totalAmount.toLocaleString()}</span> when your order is delivered.
+                </p>
+                <Button 
+                  variant="accent" 
+                  size="lg" 
+                  onClick={handlePaymentComplete}
+                  className="w-full"
+                >
+                  Track My Order
+                </Button>
+              </div>
+            ) : (
+              <MpesaPayment
+                orderId={createdOrder.id}
+                orderNumber={createdOrder.orderNumber}
+                amount={createdOrder.totalAmount}
+                phone={formData.phone}
+                onPaymentComplete={handlePaymentComplete}
+              />
+            )}
 
             <div className="mt-6 text-center">
               <button
                 onClick={handlePaymentComplete}
                 className="text-sm text-muted-foreground hover:text-accent"
               >
-                Skip payment for now →
+                {paymentMethod === 'delivery' ? 'Go to home →' : 'Skip payment for now →'}
               </button>
             </div>
           </div>
