@@ -11,6 +11,10 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminManagement from "./pages/AdminManagement";
 import VendorDashboard from "./pages/VendorDashboard";
 import VendorRegistration from "./pages/VendorRegistration";
+import PricingManagement from "./pages/PricingManagement";
+import CategoryImagesManagement from "./pages/CategoryImagesManagement";
+import VendorApprovals from "./pages/VendorApprovals";
+import VendorAnalytics from "./pages/VendorAnalytics";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -18,7 +22,16 @@ const queryClient = new QueryClient();
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const hideHeader = ['/auth', '/vendor', '/vendor/register', '/admin/manage'].includes(location.pathname);
+  const hideHeader = [
+    '/auth', 
+    '/vendor', 
+    '/vendor/register', 
+    '/vendor/analytics',
+    '/admin/manage',
+    '/admin/pricing',
+    '/admin/categories',
+    '/admin/vendors',
+  ].includes(location.pathname);
   
   return (
     <>
@@ -41,8 +54,12 @@ const App = () => (
             <Route path="/track" element={<TrackOrder />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/manage" element={<AdminManagement />} />
+            <Route path="/admin/pricing" element={<PricingManagement />} />
+            <Route path="/admin/categories" element={<CategoryImagesManagement />} />
+            <Route path="/admin/vendors" element={<VendorApprovals />} />
             <Route path="/vendor" element={<VendorDashboard />} />
             <Route path="/vendor/register" element={<VendorRegistration />} />
+            <Route path="/vendor/analytics" element={<VendorAnalytics />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Phone, Loader2, CheckCircle, XCircle, CreditCard } from 'lucide-react';
+import { Phone, Loader2, CheckCircle, XCircle, CreditCard, RefreshCw } from 'lucide-react';
 
 interface MpesaPaymentProps {
   orderId: string;
@@ -26,66 +26,103 @@ export const MpesaPayment = ({
   const [status, setStatus] = useState<PaymentStatus>('idle');
   const [showManual, setShowManual] = useState(false);
   const [transactionCode, setTransactionCode] = useState('');
+  const [isRetrying, setIsRetrying] = useState(false);
+
+  const formatPhoneDisplay = (value: string) => {
+    // Remove non-digits
+    const digits = value.replace(/\D/g, '');
+    // Format as 07XX XXX XXX
+    if (digits.length <= 4) return digits;
+    if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 10)}`;
+  };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setPhone(raw);
+  };
 
   const initiatePayment = async () => {
-    if (!phone) {
-      toast.error('Please enter your M-Pesa phone number');
+    if (!phone || phone.length < 9) {
+      toast.error('Please enter a valid M-Pesa phone number');
       return;
     }
 
     setStatus('processing');
+    setIsRetrying(false);
 
     try {
+      console.log('Initiating M-Pesa STK Push...', { phone, amount, orderId, orderNumber });
+      
       const { data, error } = await supabase.functions.invoke('mpesa-stk-push', {
         body: { phone, amount, orderId, orderNumber },
       });
 
-      if (error) throw error;
+      console.log('M-Pesa Response:', { data, error });
 
-      if (data.success) {
-        toast.success('Check your phone for M-Pesa prompt');
+      if (error) {
+        console.error('M-Pesa invocation error:', error);
+        throw new Error(error.message || 'Failed to connect to payment service');
+      }
+
+      if (data?.success) {
+        toast.success('Check your phone for M-Pesa prompt', {
+          description: 'Enter your M-Pesa PIN to complete payment',
+          duration: 10000,
+        });
         // Poll for payment status
         pollPaymentStatus();
       } else {
-        throw new Error(data.error || 'Payment initiation failed');
+        const errorMsg = data?.error || 'Payment initiation failed';
+        console.error('M-Pesa business error:', errorMsg);
+        throw new Error(errorMsg);
       }
     } catch (error: any) {
       console.error('Payment error:', error);
-      toast.error(error.message || 'Failed to initiate payment');
+      toast.error(error.message || 'Failed to initiate payment. Please try again.');
       setStatus('failed');
     }
   };
 
   const pollPaymentStatus = async () => {
     let attempts = 0;
-    const maxAttempts = 30; // 30 seconds
+    const maxAttempts = 40; // 40 seconds
 
     const checkStatus = async () => {
-      const { data: order } = await supabase
-        .from('orders')
-        .select('payment_status, mpesa_transaction_code')
-        .eq('id', orderId)
-        .maybeSingle();
+      try {
+        const { data: order } = await supabase
+          .from('orders')
+          .select('payment_status, mpesa_transaction_code')
+          .eq('id', orderId)
+          .maybeSingle();
 
-      if (order?.payment_status === 'paid') {
-        setStatus('success');
-        toast.success('Payment successful!');
-        onPaymentComplete?.();
-        return;
-      }
+        if (order?.payment_status === 'paid') {
+          setStatus('success');
+          toast.success('Payment successful!', {
+            description: `Transaction: ${order.mpesa_transaction_code}`,
+          });
+          onPaymentComplete?.();
+          return;
+        }
 
-      if (order?.payment_status === 'failed') {
-        setStatus('failed');
-        toast.error('Payment failed. Please try again.');
-        return;
-      }
+        if (order?.payment_status === 'failed') {
+          setStatus('failed');
+          toast.error('Payment failed. Please try again.');
+          return;
+        }
 
-      attempts++;
-      if (attempts < maxAttempts) {
-        setTimeout(checkStatus, 1000);
-      } else {
-        setStatus('idle');
-        toast.info('Payment timeout. Check your M-Pesa messages and try again.');
+        attempts++;
+        if (attempts < maxAttempts) {
+          setTimeout(checkStatus, 1000);
+        } else {
+          setStatus('idle');
+          setIsRetrying(true);
+          toast.info('Payment timeout. Check your phone or try again.', {
+            duration: 8000,
+          });
+        }
+      } catch (e) {
+        console.error('Error polling payment status:', e);
       }
     };
 
@@ -93,8 +130,8 @@ export const MpesaPayment = ({
   };
 
   const submitManualPayment = async () => {
-    if (!transactionCode) {
-      toast.error('Please enter the M-Pesa transaction code');
+    if (!transactionCode || transactionCode.length < 8) {
+      toast.error('Please enter a valid M-Pesa transaction code');
       return;
     }
 
@@ -120,112 +157,144 @@ export const MpesaPayment = ({
   return (
     <div className="bg-card rounded-2xl p-6 shadow-elevated">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 gradient-accent rounded-xl flex items-center justify-center">
-          <CreditCard className="w-5 h-5 text-white" />
+        <div className="w-12 h-12 gradient-accent rounded-xl flex items-center justify-center">
+          <CreditCard className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h3 className="font-bold">M-Pesa Payment</h3>
-          <p className="text-sm text-muted-foreground">Pay Ksh {amount}</p>
+          <h3 className="font-bold text-lg">M-Pesa Payment</h3>
+          <p className="text-muted-foreground">Amount: <span className="font-bold text-accent">Ksh {amount.toLocaleString()}</span></p>
         </div>
       </div>
 
       {status === 'success' ? (
-        <div className="text-center py-6">
-          <CheckCircle className="w-16 h-16 text-accent mx-auto mb-3" />
-          <p className="font-bold text-lg">Payment Successful!</p>
-          <p className="text-sm text-muted-foreground">Your order is being processed.</p>
+        <div className="text-center py-8">
+          <CheckCircle className="w-20 h-20 text-accent mx-auto mb-4" />
+          <p className="font-bold text-xl mb-1">Payment Successful!</p>
+          <p className="text-muted-foreground">Your order is being processed.</p>
         </div>
       ) : status === 'failed' ? (
         <div className="space-y-4">
-          <div className="text-center py-4">
-            <XCircle className="w-12 h-12 text-destructive mx-auto mb-2" />
-            <p className="font-medium">Payment Failed</p>
+          <div className="text-center py-6">
+            <XCircle className="w-16 h-16 text-destructive mx-auto mb-3" />
+            <p className="font-bold text-lg">Payment Failed</p>
+            <p className="text-sm text-muted-foreground">Don't worry, you can try again</p>
           </div>
-          <Button onClick={() => setStatus('idle')} className="w-full">
+          <Button onClick={() => setStatus('idle')} variant="accent" className="w-full" size="lg">
+            <RefreshCw className="w-5 h-5 mr-2" />
             Try Again
           </Button>
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* STK Push Option */}
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium mb-1.5">M-Pesa Phone Number</label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="07XXXXXXXX"
-                  className="pl-10"
-                  disabled={status === 'processing'}
-                />
+        <div className="space-y-5">
+          {/* Phone Input - Improved UX */}
+          <div>
+            <label className="block text-sm font-medium mb-2">M-Pesa Phone Number</label>
+            <div className="relative">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                <Phone className="w-5 h-5 text-muted-foreground" />
+                <span className="text-muted-foreground font-medium">+254</span>
               </div>
+              <Input
+                value={formatPhoneDisplay(phone)}
+                onChange={handlePhoneChange}
+                placeholder="7XX XXX XXX"
+                className="pl-24 h-14 text-lg font-medium tracking-wide"
+                disabled={status === 'processing'}
+                inputMode="numeric"
+              />
             </div>
-
-            <Button
-              onClick={initiatePayment}
-              variant="accent"
-              size="lg"
-              className="w-full"
-              disabled={status === 'processing'}
-            >
-              {status === 'processing' ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Waiting for payment...
-                </>
-              ) : (
-                <>Pay Ksh {amount} via M-Pesa</>
-              )}
-            </Button>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Enter the phone number registered with M-Pesa
+            </p>
           </div>
 
+          {/* Pay Button - Made Prominent */}
+          <Button
+            onClick={initiatePayment}
+            variant="accent"
+            size="lg"
+            className="w-full h-14 text-lg font-bold shadow-lg hover:shadow-xl transition-all"
+            disabled={status === 'processing' || phone.length < 9}
+          >
+            {status === 'processing' ? (
+              <div className="flex items-center gap-3">
+                <Loader2 className="w-6 h-6 animate-spin" />
+                <span>Waiting for M-Pesa prompt...</span>
+              </div>
+            ) : (
+              <>
+                <CreditCard className="w-6 h-6 mr-2" />
+                Pay Ksh {amount.toLocaleString()} Now
+              </>
+            )}
+          </Button>
+
+          {isRetrying && (
+            <p className="text-sm text-center text-muted-foreground">
+              Didn't receive the prompt? Make sure your phone is on and has network.
+            </p>
+          )}
+
           {/* Divider */}
-          <div className="relative">
+          <div className="relative py-2">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-card px-2 text-muted-foreground">or pay manually</span>
+              <span className="bg-card px-3 text-muted-foreground">or pay manually</span>
             </div>
           </div>
 
-          {/* Manual Payment Option */}
+          {/* Manual Payment Toggle */}
           <button
             onClick={() => setShowManual(!showManual)}
-            className="text-sm text-accent hover:underline w-full text-left"
+            className="text-sm text-accent hover:underline w-full text-center font-medium"
           >
-            {showManual ? 'Hide manual payment' : 'Pay via Lipa Na M-Pesa (Pay Bill)'}
+            {showManual ? '← Hide manual payment' : 'Pay via Lipa Na M-Pesa (Pay Bill) →'}
           </button>
 
           {showManual && (
-            <div className="bg-secondary/50 rounded-xl p-4 space-y-3">
-              <div className="text-sm space-y-2">
-                <p className="font-medium">Pay Bill Details:</p>
-                <div className="grid grid-cols-2 gap-2">
+            <div className="bg-secondary/50 rounded-xl p-5 space-y-4">
+              <div className="text-sm space-y-3">
+                <p className="font-bold text-base">Pay Bill Instructions:</p>
+                <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+                  <li>Go to M-Pesa on your phone</li>
+                  <li>Select <span className="font-medium text-foreground">Lipa Na M-Pesa</span></li>
+                  <li>Select <span className="font-medium text-foreground">Pay Bill</span></li>
+                  <li>Enter details below:</li>
+                </ol>
+                <div className="grid grid-cols-2 gap-3 bg-background rounded-lg p-4 mt-3">
                   <span className="text-muted-foreground">Business No:</span>
-                  <span className="font-mono font-bold">400200</span>
+                  <span className="font-mono font-bold text-lg">400200</span>
                   <span className="text-muted-foreground">Account No:</span>
-                  <span className="font-mono font-bold">40062762</span>
+                  <span className="font-mono font-bold text-lg">40062762</span>
                   <span className="text-muted-foreground">Amount:</span>
-                  <span className="font-bold">Ksh {amount}</span>
+                  <span className="font-bold text-lg text-accent">Ksh {amount.toLocaleString()}</span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">
+                <label className="block text-sm font-medium mb-2">
                   Enter M-Pesa Transaction Code
                 </label>
                 <Input
                   value={transactionCode}
-                  onChange={(e) => setTransactionCode(e.target.value.toUpperCase())}
+                  onChange={(e) => setTransactionCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
                   placeholder="e.g., SHK7A2B3C4"
-                  className="font-mono"
+                  className="font-mono text-lg h-12 tracking-widest"
+                  maxLength={12}
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  You'll receive this code via SMS after payment
+                </p>
               </div>
 
-              <Button onClick={submitManualPayment} className="w-full">
+              <Button 
+                onClick={submitManualPayment} 
+                className="w-full" 
+                size="lg"
+                disabled={transactionCode.length < 8}
+              >
                 Submit Transaction Code
               </Button>
             </div>

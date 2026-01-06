@@ -232,10 +232,16 @@ const VendorDashboard = () => {
       <div className="border-b bg-card">
         <div className="container mx-auto px-4">
           <div className="flex gap-1">
-            {(['products', 'orders', 'settings'] as const).map((tab) => (
+            {(['products', 'orders', 'analytics', 'settings'] as const).map((tab) => (
               <button
                 key={tab}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => {
+                  if (tab === 'analytics') {
+                    navigate('/vendor/analytics');
+                  } else {
+                    setActiveTab(tab as 'products' | 'orders' | 'settings');
+                  }
+                }}
                 className={`px-4 py-3 font-medium capitalize transition-colors border-b-2 -mb-px ${
                   activeTab === tab
                     ? 'border-accent text-accent'

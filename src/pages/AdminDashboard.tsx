@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { OrderCard } from '@/components/OrderCard';
 import { supabase } from '@/integrations/supabase/client';
 import { OrderStatus, statusLabels } from '@/types/order';
-import { LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, CheckSquare, Square, ArrowRight } from 'lucide-react';
+import { 
+  LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, 
+  CheckSquare, Square, ArrowRight, DollarSign, Image, Store, Users 
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import blazentraLogo from '@/assets/blazentra-logo.png';
@@ -240,7 +243,7 @@ const AdminDashboard = () => {
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl overflow-hidden shadow-lg">
                 <img src={blazentraLogo} alt="BLAZENTRA" className="w-full h-full object-cover" />
@@ -250,10 +253,24 @@ const AdminDashboard = () => {
                 <p className="text-muted-foreground text-sm">Manage and track all orders</p>
               </div>
             </div>
-            <Button variant="outline" onClick={() => navigate('/admin/manage')}>
-              <Settings className="w-4 h-4 mr-2" />
-              Manage Users
-            </Button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/pricing')}>
+                <DollarSign className="w-4 h-4 mr-1" />
+                Pricing
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/categories')}>
+                <Image className="w-4 h-4 mr-1" />
+                Categories
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/vendors')}>
+                <Store className="w-4 h-4 mr-1" />
+                Vendors
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/manage')}>
+                <Users className="w-4 h-4 mr-1" />
+                Users
+              </Button>
+            </div>
           </div>
         </div>
 
