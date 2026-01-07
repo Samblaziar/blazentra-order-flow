@@ -29,9 +29,7 @@ export const MpesaPayment = ({
   const [isRetrying, setIsRetrying] = useState(false);
 
   const formatPhoneDisplay = (value: string) => {
-    // Remove non-digits
     const digits = value.replace(/\D/g, '');
-    // Format as 07XX XXX XXX
     if (digits.length <= 4) return digits;
     if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
     return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 10)}`;
@@ -70,7 +68,6 @@ export const MpesaPayment = ({
           description: 'Enter your M-Pesa PIN to complete payment',
           duration: 10000,
         });
-        // Poll for payment status
         pollPaymentStatus();
       } else {
         const errorMsg = data?.error || 'Payment initiation failed';
@@ -86,7 +83,7 @@ export const MpesaPayment = ({
 
   const pollPaymentStatus = async () => {
     let attempts = 0;
-    const maxAttempts = 40; // 40 seconds
+    const maxAttempts = 40;
 
     const checkStatus = async () => {
       try {
@@ -126,7 +123,7 @@ export const MpesaPayment = ({
       }
     };
 
-    setTimeout(checkStatus, 3000); // Start checking after 3 seconds
+    setTimeout(checkStatus, 3000);
   };
 
   const submitManualPayment = async () => {
@@ -161,7 +158,7 @@ export const MpesaPayment = ({
           <CreditCard className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h3 className="font-bold text-lg">M-Pesa Payment</h3>
+          <h3 className="font-bold text-lg">Lipa Na M-Pesa</h3>
           <p className="text-muted-foreground">Amount: <span className="font-bold text-accent">Ksh {amount.toLocaleString()}</span></p>
         </div>
       </div>
@@ -186,7 +183,7 @@ export const MpesaPayment = ({
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Phone Input - Improved UX */}
+          {/* Phone Input */}
           <div>
             <label className="block text-sm font-medium mb-2">M-Pesa Phone Number</label>
             <div className="relative">
@@ -208,7 +205,7 @@ export const MpesaPayment = ({
             </p>
           </div>
 
-          {/* Pay Button - Made Prominent */}
+          {/* Pay Button */}
           <Button
             onClick={initiatePayment}
             variant="accent"
@@ -250,24 +247,22 @@ export const MpesaPayment = ({
             onClick={() => setShowManual(!showManual)}
             className="text-sm text-accent hover:underline w-full text-center font-medium"
           >
-            {showManual ? '← Hide manual payment' : 'Pay via Lipa Na M-Pesa (Pay Bill) →'}
+            {showManual ? '← Hide manual payment' : 'Pay via Lipa Na M-Pesa (Buy Goods) →'}
           </button>
 
           {showManual && (
             <div className="bg-secondary/50 rounded-xl p-5 space-y-4">
               <div className="text-sm space-y-3">
-                <p className="font-bold text-base">Pay Bill Instructions:</p>
+                <p className="font-bold text-base">Lipa Na M-Pesa Instructions:</p>
                 <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
                   <li>Go to M-Pesa on your phone</li>
                   <li>Select <span className="font-medium text-foreground">Lipa Na M-Pesa</span></li>
-                  <li>Select <span className="font-medium text-foreground">Pay Bill</span></li>
+                  <li>Select <span className="font-medium text-foreground">Buy Goods and Services</span></li>
                   <li>Enter details below:</li>
                 </ol>
                 <div className="grid grid-cols-2 gap-3 bg-background rounded-lg p-4 mt-3">
-                  <span className="text-muted-foreground">Business No:</span>
-                  <span className="font-mono font-bold text-lg">400200</span>
-                  <span className="text-muted-foreground">Account No:</span>
-                  <span className="font-mono font-bold text-lg">40062762</span>
+                  <span className="text-muted-foreground">Till Number:</span>
+                  <span className="font-mono font-bold text-lg text-accent">4532950</span>
                   <span className="text-muted-foreground">Amount:</span>
                   <span className="font-bold text-lg text-accent">Ksh {amount.toLocaleString()}</span>
                 </div>
