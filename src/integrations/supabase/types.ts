@@ -43,6 +43,8 @@ export type Database = {
       }
       customer_loyalty: {
         Row: {
+          birthday: string | null
+          birthday_reward_sent_year: number | null
           created_at: string
           customer_name: string | null
           id: string
@@ -54,6 +56,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          birthday?: string | null
+          birthday_reward_sent_year?: number | null
           created_at?: string
           customer_name?: string | null
           id?: string
@@ -65,6 +69,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          birthday?: string | null
+          birthday_reward_sent_year?: number | null
           created_at?: string
           customer_name?: string | null
           id?: string
@@ -77,43 +83,185 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_reviews: {
+        Row: {
+          created_at: string | null
+          customer_name: string | null
+          customer_phone: string
+          id: string
+          is_approved: boolean | null
+          is_verified: boolean | null
+          order_id: string | null
+          product_id: string | null
+          rating: number
+          review_text: string | null
+          updated_at: string | null
+          vendor_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          customer_name?: string | null
+          customer_phone: string
+          id?: string
+          is_approved?: boolean | null
+          is_verified?: boolean | null
+          order_id?: string | null
+          product_id?: string | null
+          rating: number
+          review_text?: string | null
+          updated_at?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          customer_name?: string | null
+          customer_phone?: string
+          id?: string
+          is_approved?: boolean | null
+          is_verified?: boolean | null
+          order_id?: string | null
+          product_id?: string | null
+          rating?: number
+          review_text?: string | null
+          updated_at?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_reviews_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_assignments: {
+        Row: {
+          assigned_at: string | null
+          created_at: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          delivery_location: string | null
+          id: string
+          notes: string | null
+          order_id: string
+          picked_up_at: string | null
+          pickup_location: string | null
+          rider_id: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_at?: string | null
+          created_at?: string | null
+          customer_phone?: string | null
+          delivered_at?: string | null
+          delivery_location?: string | null
+          id?: string
+          notes?: string | null
+          order_id: string
+          picked_up_at?: string | null
+          pickup_location?: string | null
+          rider_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          created_at?: string | null
+          customer_phone?: string | null
+          delivered_at?: string | null
+          delivery_location?: string | null
+          id?: string
+          notes?: string | null
+          order_id?: string
+          picked_up_at?: string | null
+          pickup_location?: string | null
+          rider_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_assignments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_assignments_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_tracking: {
         Row: {
+          archived_at: string | null
           created_at: string
+          delivery_location: string | null
           driver_name: string | null
           driver_phone: string | null
           estimated_arrival: string | null
           id: string
+          is_archived: boolean | null
           latitude: number | null
           longitude: number | null
           notes: string | null
           order_id: string
+          pickup_location: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
           created_at?: string
+          delivery_location?: string | null
           driver_name?: string | null
           driver_phone?: string | null
           estimated_arrival?: string | null
           id?: string
+          is_archived?: boolean | null
           latitude?: number | null
           longitude?: number | null
           notes?: string | null
           order_id: string
+          pickup_location?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
+          delivery_location?: string | null
           driver_name?: string | null
           driver_phone?: string | null
           estimated_arrival?: string | null
           id?: string
+          is_archived?: boolean | null
           latitude?: number | null
           longitude?: number | null
           notes?: string | null
           order_id?: string
+          pickup_location?: string | null
           status?: string
           updated_at?: string
         }
@@ -185,15 +333,19 @@ export type Database = {
           category: string
           created_at: string
           customer_name: string
+          delivery_fee: number | null
           delivery_instructions: string | null
+          discount_amount: number | null
           id: string
           items: Json
           location: string
           mpesa_transaction_code: string | null
           order_number: string
+          original_amount: number | null
           payment_method: string
           payment_status: string
           phone: string
+          promo_code: string | null
           status: string
           total_amount: number
           updated_at: string
@@ -203,15 +355,19 @@ export type Database = {
           category: string
           created_at?: string
           customer_name: string
+          delivery_fee?: number | null
           delivery_instructions?: string | null
+          discount_amount?: number | null
           id?: string
           items?: Json
           location: string
           mpesa_transaction_code?: string | null
           order_number?: string
+          original_amount?: number | null
           payment_method?: string
           payment_status?: string
           phone: string
+          promo_code?: string | null
           status?: string
           total_amount?: number
           updated_at?: string
@@ -221,15 +377,19 @@ export type Database = {
           category?: string
           created_at?: string
           customer_name?: string
+          delivery_fee?: number | null
           delivery_instructions?: string | null
+          discount_amount?: number | null
           id?: string
           items?: Json
           location?: string
           mpesa_transaction_code?: string | null
           order_number?: string
+          original_amount?: number | null
           payment_method?: string
           payment_status?: string
           phone?: string
+          promo_code?: string | null
           status?: string
           total_amount?: number
           updated_at?: string
@@ -250,9 +410,14 @@ export type Database = {
           base_fee: number
           category: string
           created_at: string
+          evening_peak_end: number | null
+          evening_peak_start: number | null
           id: string
           is_active: boolean
           min_order_value: number
+          peak_hours_end: number | null
+          peak_hours_start: number | null
+          peak_rate_multiplier: number
           per_item_rate: number
           per_km_rate: number
           updated_at: string
@@ -261,9 +426,14 @@ export type Database = {
           base_fee?: number
           category: string
           created_at?: string
+          evening_peak_end?: number | null
+          evening_peak_start?: number | null
           id?: string
           is_active?: boolean
           min_order_value?: number
+          peak_hours_end?: number | null
+          peak_hours_start?: number | null
+          peak_rate_multiplier?: number
           per_item_rate?: number
           per_km_rate?: number
           updated_at?: string
@@ -272,9 +442,14 @@ export type Database = {
           base_fee?: number
           category?: string
           created_at?: string
+          evening_peak_end?: number | null
+          evening_peak_start?: number | null
           id?: string
           is_active?: boolean
           min_order_value?: number
+          peak_hours_end?: number | null
+          peak_hours_start?: number | null
+          peak_rate_multiplier?: number
           per_item_rate?: number
           per_km_rate?: number
           updated_at?: string
@@ -308,6 +483,54 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      promo_codes: {
+        Row: {
+          code: string
+          created_at: string | null
+          current_uses: number | null
+          description: string | null
+          discount_type: string
+          discount_value: number
+          id: string
+          is_active: boolean | null
+          max_uses: number | null
+          min_order_value: number | null
+          updated_at: string | null
+          valid_from: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          current_uses?: number | null
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_value?: number | null
+          updated_at?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          current_uses?: number | null
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_value?: number | null
+          updated_at?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Relationships: []
       }
@@ -389,6 +612,7 @@ export type Database = {
           email: string | null
           id: string
           is_active: boolean
+          is_rider: boolean | null
           location: string | null
           logo_url: string | null
           phone: string
@@ -404,6 +628,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          is_rider?: boolean | null
           location?: string | null
           logo_url?: string | null
           phone: string
@@ -419,6 +644,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          is_rider?: boolean | null
           location?: string | null
           logo_url?: string | null
           phone?: string

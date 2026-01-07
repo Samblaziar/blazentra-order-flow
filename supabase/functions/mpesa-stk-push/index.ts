@@ -23,8 +23,9 @@ async function getAccessToken(): Promise<string> {
 
   const auth = btoa(`${consumerKey}:${consumerSecret}`);
   
+  // Using production URL for live transactions
   const response = await fetch(
-    "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
+    "https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
     {
       headers: {
         Authorization: `Basic ${auth}`,
@@ -39,6 +40,7 @@ async function getAccessToken(): Promise<string> {
   }
 
   const data = await response.json();
+  console.log("Access token obtained successfully");
   return data.access_token;
 }
 
@@ -68,9 +70,10 @@ serve(async (req) => {
   try {
     const { phone, amount, orderId, orderNumber }: STKPushRequest = await req.json();
     
-    console.log("STK Push request:", { phone, amount, orderId, orderNumber });
+    console.log("STK Push request received:", { phone, amount, orderId, orderNumber });
 
     if (!phone || !amount || !orderId) {
+      console.error("Missing required fields:", { phone, amount, orderId });
       return new Response(
         JSON.stringify({ error: "Missing required fields: phone, amount, orderId" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
@@ -79,35 +82,45 @@ serve(async (req) => {
 
     const accessToken = await getAccessToken();
     const timestamp = new Date().toISOString().replace(/[-:T.Z]/g, "").substring(0, 14);
-    const businessShortCode = "174379"; // Sandbox shortcode
-    const passkey = Deno.env.get("MPESA_PASSKEY") || "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
-    const password = btoa(`${businessShortCode}${passkey}${timestamp}`);
+    
+    // BLAZENTRA Till Number (Lipa Na M-Pesa Buy Goods)
+    const tillNumber = "4532950";
+    const passkey = Deno.env.get("MPESA_PASSKEY");
+    
+    if (!passkey) {
+      throw new Error("M-Pesa passkey not configured");
+    }
+    
+    const password = btoa(`${tillNumber}${passkey}${timestamp}`);
     
     const formattedPhone = formatPhoneNumber(phone);
     console.log("Formatted phone:", formattedPhone);
 
-    // Get the callback URL from the request origin or use a default
+    // Get the callback URL
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const callbackUrl = `${supabaseUrl}/functions/v1/mpesa-callback`;
+    console.log("Callback URL:", callbackUrl);
     
+    // Using CustomerBuyGoodsOnline for Till Number
     const stkPushPayload = {
-      BusinessShortCode: businessShortCode,
+      BusinessShortCode: tillNumber,
       Password: password,
       Timestamp: timestamp,
-      TransactionType: "CustomerPayBillOnline",
+      TransactionType: "CustomerBuyGoodsOnline",
       Amount: Math.ceil(amount),
       PartyA: formattedPhone,
-      PartyB: businessShortCode,
+      PartyB: tillNumber,
       PhoneNumber: formattedPhone,
       CallBackURL: callbackUrl,
       AccountReference: orderNumber || orderId.substring(0, 12),
-      TransactionDesc: `Payment for BLAZENTRA order ${orderNumber}`,
+      TransactionDesc: `BLAZENTRA order ${orderNumber}`,
     };
 
-    console.log("STK Push payload:", stkPushPayload);
+    console.log("STK Push payload:", JSON.stringify(stkPushPayload, null, 2));
 
+    // Using production URL
     const stkResponse = await fetch(
-      "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
+      "https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
       {
         method: "POST",
         headers: {
@@ -119,7 +132,7 @@ serve(async (req) => {
     );
 
     const stkResult = await stkResponse.json();
-    console.log("STK Push response:", stkResult);
+    console.log("STK Push response:", JSON.stringify(stkResult, null, 2));
 
     if (stkResult.ResponseCode === "0") {
       // Store the pending payment in the database
@@ -128,7 +141,7 @@ serve(async (req) => {
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
       );
 
-      await supabase.from("mpesa_payments").insert({
+      const { error: insertError } = await supabase.from("mpesa_payments").insert({
         order_id: orderId,
         transaction_code: stkResult.CheckoutRequestID,
         phone_number: formattedPhone,
@@ -137,6 +150,10 @@ serve(async (req) => {
         merchant_request_id: stkResult.MerchantRequestID,
         checkout_request_id: stkResult.CheckoutRequestID,
       });
+
+      if (insertError) {
+        console.error("Error inserting payment record:", insertError);
+      }
 
       return new Response(
         JSON.stringify({
@@ -148,10 +165,12 @@ serve(async (req) => {
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     } else {
+      console.error("STK Push failed:", stkResult);
       return new Response(
         JSON.stringify({
           success: false,
           error: stkResult.errorMessage || stkResult.ResponseDescription || "STK Push failed",
+          details: stkResult,
         }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
