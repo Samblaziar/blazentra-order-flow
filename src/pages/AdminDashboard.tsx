@@ -5,7 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { OrderStatus, statusLabels } from '@/types/order';
 import { 
   LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, 
-  CheckSquare, Square, ArrowRight, DollarSign, Image, Store, Users 
+  CheckSquare, Square, ArrowRight, DollarSign, Image, Store, Users,
+  CreditCard, Tag, MapPin, Bike
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -265,6 +266,18 @@ const AdminDashboard = () => {
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/vendors')}>
                 <Store className="w-4 h-4 mr-1" />
                 Vendors
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/deliveries')}>
+                <MapPin className="w-4 h-4 mr-1" />
+                Deliveries
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/promos')}>
+                <Tag className="w-4 h-4 mr-1" />
+                Promos
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/payments')}>
+                <CreditCard className="w-4 h-4 mr-1" />
+                Payments
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/manage')}>
                 <Users className="w-4 h-4 mr-1" />

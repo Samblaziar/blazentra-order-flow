@@ -69,27 +69,45 @@ const AdminManagement = () => {
   };
 
   const loadData = async () => {
-    // Load all users with roles
+    // Load all user roles
     const { data: rolesData } = await supabase
       .from('user_roles')
       .select('user_id, role, created_at');
 
+    // Load all profiles
     const { data: profilesData } = await supabase
       .from('profiles')
       .select('user_id, full_name');
 
-    // Combine data
+    // Combine data - show all profiles, even those without roles
     const usersMap = new Map<string, UserWithRole>();
     
-    rolesData?.forEach(role => {
-      const profile = profilesData?.find(p => p.user_id === role.user_id);
-      usersMap.set(role.user_id, {
-        id: role.user_id,
-        email: '', // We'll update this if available
-        full_name: profile?.full_name || null,
-        role: role.role as 'admin' | 'vendor' | 'user',
-        created_at: role.created_at,
+    // First add all profiles
+    profilesData?.forEach(profile => {
+      usersMap.set(profile.user_id, {
+        id: profile.user_id,
+        email: '',
+        full_name: profile.full_name || null,
+        role: 'user',
+        created_at: '',
       });
+    });
+    
+    // Then update with role data
+    rolesData?.forEach(role => {
+      const existing = usersMap.get(role.user_id);
+      if (existing) {
+        existing.role = role.role as 'admin' | 'vendor' | 'user';
+        existing.created_at = role.created_at;
+      } else {
+        usersMap.set(role.user_id, {
+          id: role.user_id,
+          email: '',
+          full_name: null,
+          role: role.role as 'admin' | 'vendor' | 'user',
+          created_at: role.created_at,
+        });
+      }
     });
 
     setUsers(Array.from(usersMap.values()));
@@ -112,19 +130,30 @@ const AdminManagement = () => {
     setAddingAdmin(true);
 
     try {
-      // First, we need to look up the user by email in profiles
-      // Since we can't query auth.users directly, we'll check if this user exists
-      const { data: profiles } = await supabase
+      // Look up the user by email in profiles table
+      const { data: profiles, error: profileError } = await supabase
         .from('profiles')
-        .select('user_id')
+        .select('user_id, full_name')
         .limit(100);
 
-      // For now, we'll create a note that the email should be used when user signs up
-      toast.info(`To add an admin: Ask the user with email "${newAdminEmail}" to sign up, then you can promote them here.`);
+      if (profileError) throw profileError;
+
+      // We need to check auth.users table - but since we can't query it directly,
+      // we'll create a pending admin entry that will be applied when user signs up
+      // For now, show helpful message
+      
+      // Check if we have any users to show
+      if (!profiles || profiles.length === 0) {
+        toast.info(`No users found. Ask the user with email "${newAdminEmail}" to sign up first, then you can promote them.`);
+      } else {
+        toast.info(`To add an admin: Find the user in the list below and click "Make Admin". If they haven't signed up yet, ask them to sign up first.`);
+      }
+      
       setNewAdminEmail('');
+      loadData();
     } catch (error) {
-      console.error('Error adding admin:', error);
-      toast.error('Failed to add admin');
+      console.error('Error:', error);
+      toast.error('Failed to search for user');
     } finally {
       setAddingAdmin(false);
     }

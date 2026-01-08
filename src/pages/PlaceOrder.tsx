@@ -9,6 +9,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { PricingCalculator } from '@/components/PricingCalculator';
 import { PaymentMethodSelector } from '@/components/PaymentMethodSelector';
 import { LoyaltyCard } from '@/components/LoyaltyCard';
+import { PromoCodeInput } from '@/components/PromoCodeInput';
 import { ServiceCategory, categoryLabels } from '@/types/order';
 import { supabase } from '@/integrations/supabase/client';
 import { Plus, Minus, Trash2, ArrowRight, ShoppingBag, Store, CheckCircle } from 'lucide-react';
@@ -70,6 +71,8 @@ const PlaceOrder = () => {
   const [createdOrder, setCreatedOrder] = useState<{ id: string; orderNumber: string; totalAmount: number } | null>(null);
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'delivery'>('mpesa');
+  const [promoDiscount, setPromoDiscount] = useState(0);
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedCategory) {
@@ -84,10 +87,11 @@ const PlaceOrder = () => {
   }, [selectedVendor]);
 
   const loadVendors = async (category: ServiceCategory) => {
+    // Load vendors with approved status or active
     const { data } = await supabase
       .from('vendors')
       .select('id, business_name, location, categories')
-      .eq('is_active', true);
+      .or('is_active.eq.true,approval_status.eq.approved');
 
     if (data) {
       // Filter vendors that have this category
@@ -160,8 +164,19 @@ const PlaceOrder = () => {
   };
 
   const itemsTotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const totalAmount = itemsTotal + deliveryFee;
+  const subtotal = itemsTotal + deliveryFee;
+  const totalAmount = Math.max(0, subtotal - promoDiscount);
   const validItemCount = items.filter(item => item.name && item.price > 0).length;
+
+  const handleApplyPromo = (discount: number, code: string) => {
+    setPromoDiscount(discount);
+    setAppliedPromoCode(code);
+  };
+
+  const handleRemovePromo = () => {
+    setPromoDiscount(0);
+    setAppliedPromoCode(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,6 +210,10 @@ const PlaceOrder = () => {
           items: JSON.parse(JSON.stringify(validItems)),
           delivery_instructions: formData.deliveryInstructions || null,
           total_amount: totalAmount,
+          original_amount: subtotal,
+          discount_amount: promoDiscount,
+          delivery_fee: deliveryFee,
+          promo_code: appliedPromoCode,
           vendor_id: selectedVendor?.id || null,
           status: 'pending',
           payment_status: paymentMethod === 'delivery' ? 'pay_on_delivery' : 'pending',
@@ -534,6 +553,31 @@ const PlaceOrder = () => {
                 itemsTotal={itemsTotal}
                 onDeliveryFeeChange={setDeliveryFee}
               />
+
+              {/* Promo Code */}
+              <PromoCodeInput
+                orderTotal={subtotal}
+                onApplyPromo={handleApplyPromo}
+                onRemovePromo={handleRemovePromo}
+              />
+
+              {/* Order Summary with Promo */}
+              {promoDiscount > 0 && (
+                <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span>Ksh {subtotal.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Promo Discount ({appliedPromoCode})</span>
+                    <span>-Ksh {promoDiscount.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between font-bold border-t pt-2">
+                    <span>Total</span>
+                    <span className="text-accent">Ksh {totalAmount.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Payment Method Selection */}
               <PaymentMethodSelector
