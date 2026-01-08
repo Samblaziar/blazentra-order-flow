@@ -15,6 +15,12 @@ import PricingManagement from "./pages/PricingManagement";
 import CategoryImagesManagement from "./pages/CategoryImagesManagement";
 import VendorApprovals from "./pages/VendorApprovals";
 import VendorAnalytics from "./pages/VendorAnalytics";
+import Marketplace from "./pages/Marketplace";
+import OrderHistory from "./pages/OrderHistory";
+import RiderDashboard from "./pages/RiderDashboard";
+import DeliveryManagement from "./pages/DeliveryManagement";
+import PromoCodesManagement from "./pages/PromoCodesManagement";
+import PaymentVerification from "./pages/PaymentVerification";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -31,6 +37,10 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/pricing',
     '/admin/categories',
     '/admin/vendors',
+    '/admin/deliveries',
+    '/admin/promos',
+    '/admin/payments',
+    '/rider',
   ].includes(location.pathname);
   
   return (
@@ -52,14 +62,20 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/order" element={<PlaceOrder />} />
             <Route path="/track" element={<TrackOrder />} />
+            <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/history" element={<OrderHistory />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/manage" element={<AdminManagement />} />
             <Route path="/admin/pricing" element={<PricingManagement />} />
             <Route path="/admin/categories" element={<CategoryImagesManagement />} />
             <Route path="/admin/vendors" element={<VendorApprovals />} />
+            <Route path="/admin/deliveries" element={<DeliveryManagement />} />
+            <Route path="/admin/promos" element={<PromoCodesManagement />} />
+            <Route path="/admin/payments" element={<PaymentVerification />} />
             <Route path="/vendor" element={<VendorDashboard />} />
             <Route path="/vendor/register" element={<VendorRegistration />} />
             <Route path="/vendor/analytics" element={<VendorAnalytics />} />
+            <Route path="/rider" element={<RiderDashboard />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
