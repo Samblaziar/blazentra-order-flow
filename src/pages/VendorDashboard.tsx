@@ -66,22 +66,47 @@ const VendorDashboard = () => {
       .select('role')
       .eq('user_id', session.user.id);
 
-    if (!roles?.some(r => r.role === 'vendor')) {
+    const isVendor = roles?.some(r => r.role === 'vendor');
+    const isAdmin = roles?.some(r => r.role === 'admin');
+
+    // If admin, redirect to admin dashboard
+    if (isAdmin && !isVendor) {
+      navigate('/admin');
+      return;
+    }
+
+    if (!isVendor) {
       navigate('/');
       return;
     }
 
-    // Get vendor profile
-    const { data: vendorData } = await supabase
+    // Get vendor profile - use service role context to get even pending vendors
+    const { data: vendorData, error: vendorError } = await supabase
       .from('vendors')
       .select('*')
       .eq('user_id', session.user.id)
       .maybeSingle();
 
+    if (vendorError) {
+      console.error('Error fetching vendor:', vendorError);
+    }
+
     if (vendorData) {
+      // Check if vendor is approved
+      if (vendorData.approval_status !== 'approved') {
+        toast.error('Your vendor account is pending approval. Please wait for admin approval.');
+        await supabase.auth.signOut();
+        navigate('/');
+        return;
+      }
+      
       setVendor(vendorData);
       loadProducts(vendorData.id);
       loadOrders(vendorData.id);
+    } else {
+      toast.error('Vendor profile not found. Please register as a vendor.');
+      navigate('/vendor/register');
+      return;
     }
 
     setIsLoading(false);
