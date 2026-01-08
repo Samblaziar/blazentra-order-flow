@@ -47,8 +47,33 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    checkAdminAndLoad();
+  }, []);
+
+  const checkAdminAndLoad = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session?.user) {
+      navigate('/auth');
+      return;
+    }
+
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id)
+      .eq('role', 'admin');
+
+    if (!roles || roles.length === 0) {
+      toast.error('Access denied. Admin only.');
+      navigate('/');
+      return;
+    }
+
+    setIsAdmin(true);
     loadOrders();
 
     // Subscribe to realtime updates
@@ -66,7 +91,7 @@ const AdminDashboard = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  };
 
   const loadOrders = async () => {
     const { data, error } = await supabase
@@ -228,7 +253,7 @@ const AdminDashboard = () => {
     mpesaTransactionCode: dbOrder.mpesa_transaction_code,
   });
 
-  if (loading) {
+  if (loading || !isAdmin) {
     return (
       <div className="min-h-screen py-8 bg-secondary/30 flex items-center justify-center">
         <div className="text-center">
@@ -278,6 +303,10 @@ const AdminDashboard = () => {
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/payments')}>
                 <CreditCard className="w-4 h-4 mr-1" />
                 Payments
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/rider')}>
+                <Bike className="w-4 h-4 mr-1" />
+                Riders
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/manage')}>
                 <Users className="w-4 h-4 mr-1" />

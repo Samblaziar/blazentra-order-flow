@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,11 +35,48 @@ interface DeliveryOrder {
 }
 
 const RiderDashboard = () => {
+  const navigate = useNavigate();
   const [assignments, setAssignments] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
+    checkAuthAndLoad();
+  }, []);
+
+  const checkAuthAndLoad = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session?.user) {
+      navigate('/auth');
+      return;
+    }
+
+    // Check if user is a rider (vendor with is_rider = true) or admin
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id);
+
+    const isAdmin = roles?.some(r => r.role === 'admin');
+    
+    // Check if user is a rider
+    const { data: vendorData } = await supabase
+      .from('vendors')
+      .select('is_rider, approval_status')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+
+    const isRider = vendorData?.is_rider === true && vendorData?.approval_status === 'approved';
+
+    if (!isAdmin && !isRider) {
+      toast.error('Access denied. Riders only.');
+      navigate('/');
+      return;
+    }
+
+    setIsAuthorized(true);
     loadAssignments();
     
     // Subscribe to realtime updates
@@ -53,7 +91,7 @@ const RiderDashboard = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  };
 
   const loadAssignments = async () => {
     const { data, error } = await supabase
