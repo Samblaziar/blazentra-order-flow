@@ -70,14 +70,22 @@ const AdminManagement = () => {
 
   const loadData = async () => {
     // Load all user roles
-    const { data: rolesData } = await supabase
+    const { data: rolesData, error: rolesError } = await supabase
       .from('user_roles')
       .select('user_id, role, created_at');
 
-    // Load all profiles
-    const { data: profilesData } = await supabase
+    if (rolesError) {
+      console.error('Error loading roles:', rolesError);
+    }
+
+    // Load all profiles (admin can now see all)
+    const { data: profilesData, error: profilesError } = await supabase
       .from('profiles')
       .select('user_id, full_name');
+
+    if (profilesError) {
+      console.error('Error loading profiles:', profilesError);
+    }
 
     // Combine data - show all profiles, even those without roles
     const usersMap = new Map<string, UserWithRole>();
@@ -112,12 +120,18 @@ const AdminManagement = () => {
 
     setUsers(Array.from(usersMap.values()));
 
-    // Load vendors
-    const { data: vendorsData } = await supabase
+    // Load all vendors including pending ones
+    const { data: vendorsData, error: vendorsError } = await supabase
       .from('vendors')
       .select('*')
       .order('created_at', { ascending: false });
 
+    if (vendorsError) {
+      console.error('Error loading vendors:', vendorsError);
+      toast.error('Failed to load vendors');
+    }
+
+    console.log('Loaded vendors:', vendorsData?.length || 0);
     setVendors((vendorsData || []) as Vendor[]);
   };
 

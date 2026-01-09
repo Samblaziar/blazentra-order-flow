@@ -76,11 +76,13 @@ const VendorRegistration = () => {
     setIsSubmitting(true);
     
     try {
-      // Create auth user
+      // Create auth user with emailRedirectTo
+      const redirectUrl = `${window.location.origin}/`;
       const { data: authResult, error: authError } = await supabase.auth.signUp({
         email: authData.email,
         password: authData.password,
         options: {
+          emailRedirectTo: redirectUrl,
           data: {
             full_name: vendorData.businessName,
           },
@@ -89,6 +91,9 @@ const VendorRegistration = () => {
       
       if (authError) throw authError;
       if (!authResult.user) throw new Error('Failed to create account');
+      
+      // Wait a moment for the session to be established
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       // Add vendor role
       const { error: roleError } = await supabase
@@ -100,9 +105,10 @@ const VendorRegistration = () => {
       
       if (roleError) {
         console.error('Role error:', roleError);
+        // Continue anyway - profile creation might work
       }
       
-      // Create vendor profile
+      // Create vendor profile with pending approval
       const { error: vendorError } = await supabase
         .from('vendors')
         .insert({
@@ -113,14 +119,18 @@ const VendorRegistration = () => {
           location: vendorData.location || null,
           description: vendorData.description || null,
           categories: selectedCategories,
-          is_active: true,
+          approval_status: 'pending',
+          is_active: false,
         });
       
-      if (vendorError) throw vendorError;
+      if (vendorError) {
+        console.error('Vendor creation error:', vendorError);
+        throw new Error('Failed to create vendor profile. Please contact support.');
+      }
       
-      toast.success('Registration successful! Redirecting to your dashboard...');
+      toast.success('Registration successful! Your account is pending approval.');
       
-      // Small delay then redirect
+      // Redirect to a pending page or home
       setTimeout(() => {
         navigate('/vendor');
       }, 1500);

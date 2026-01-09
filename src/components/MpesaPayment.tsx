@@ -183,25 +183,29 @@ export const MpesaPayment = ({
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Phone Input */}
+          {/* Phone Input - Mobile Friendly */}
           <div>
             <label className="block text-sm font-medium mb-2">M-Pesa Phone Number</label>
-            <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                <Phone className="w-5 h-5 text-muted-foreground" />
-                <span className="text-muted-foreground font-medium">+254</span>
+            <div className="flex items-center gap-2 bg-secondary/50 rounded-xl p-2">
+              <div className="flex items-center gap-1.5 px-3 py-2 bg-background rounded-lg border">
+                <Phone className="w-4 h-4 text-accent" />
+                <span className="font-medium text-sm">+254</span>
               </div>
               <Input
-                value={formatPhoneDisplay(phone)}
+                type="tel"
+                value={phone}
                 onChange={handlePhoneChange}
-                placeholder="7XX XXX XXX"
-                className="pl-24 h-14 text-lg font-medium tracking-wide"
+                placeholder="7XXXXXXXX"
+                className="flex-1 h-12 text-xl font-bold tracking-widest border-2 focus:border-accent text-foreground bg-background"
                 disabled={status === 'processing'}
                 inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={10}
+                style={{ fontSize: '1.25rem', color: 'inherit' }}
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
-              Enter the phone number registered with M-Pesa
+              Enter 9 digits starting with 7 (e.g., 712345678)
             </p>
           </div>
 
