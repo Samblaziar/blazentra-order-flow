@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          user_email: string | null
+          user_id: string | null
+          user_role: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_role?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_role?: string | null
+        }
+        Relationships: []
+      }
       category_images: {
         Row: {
           category: string
@@ -275,6 +311,47 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean | null
+          message: string
+          message_type: string | null
+          receiver_id: string | null
+          related_order_id: string | null
+          sender_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message: string
+          message_type?: string | null
+          receiver_id?: string | null
+          related_order_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          message_type?: string | null
+          receiver_id?: string | null
+          related_order_id?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mpesa_payments: {
         Row: {
           amount: number
@@ -330,6 +407,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          archived_at: string | null
           category: string
           created_at: string
           customer_name: string
@@ -337,6 +415,7 @@ export type Database = {
           delivery_instructions: string | null
           discount_amount: number | null
           id: string
+          is_archived: boolean | null
           items: Json
           location: string
           mpesa_transaction_code: string | null
@@ -352,6 +431,7 @@ export type Database = {
           vendor_id: string | null
         }
         Insert: {
+          archived_at?: string | null
           category: string
           created_at?: string
           customer_name: string
@@ -359,6 +439,7 @@ export type Database = {
           delivery_instructions?: string | null
           discount_amount?: number | null
           id?: string
+          is_archived?: boolean | null
           items?: Json
           location: string
           mpesa_transaction_code?: string | null
@@ -374,6 +455,7 @@ export type Database = {
           vendor_id?: string | null
         }
         Update: {
+          archived_at?: string | null
           category?: string
           created_at?: string
           customer_name?: string
@@ -381,6 +463,7 @@ export type Database = {
           delivery_instructions?: string | null
           discount_amount?: number | null
           id?: string
+          is_archived?: boolean | null
           items?: Json
           location?: string
           mpesa_transaction_code?: string | null

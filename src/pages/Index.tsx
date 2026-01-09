@@ -145,13 +145,27 @@ const Index = () => {
                 <ArrowRight className="w-5 h-5" />
               </Button>
             </Link>
-            <Link to="/vendor/register">
+            <Link to="/marketplace">
               <Button 
                 size="lg" 
                 variant="outline"
                 className="border-white text-white hover:bg-white/10 font-bold w-full sm:w-auto"
               >
-                <Store className="w-5 h-5" />
+                Browse Marketplace
+                <ArrowRight className="w-5 h-5" />
+              </Button>
+            </Link>
+          </div>
+          
+          {/* Become a Vendor - More Prominent */}
+          <div className="mt-8 pt-6 border-t border-white/20">
+            <p className="text-white/70 mb-4">Want to sell on BLAZENTRA?</p>
+            <Link to="/vendor/register">
+              <Button 
+                size="lg" 
+                className="bg-accent hover:bg-accent/90 text-white font-bold shadow-lg"
+              >
+                <Store className="w-5 h-5 mr-2" />
                 Become a Vendor
               </Button>
             </Link>

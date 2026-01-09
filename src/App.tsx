@@ -21,6 +21,8 @@ import RiderDashboard from "./pages/RiderDashboard";
 import DeliveryManagement from "./pages/DeliveryManagement";
 import PromoCodesManagement from "./pages/PromoCodesManagement";
 import PaymentVerification from "./pages/PaymentVerification";
+import AdminRiderMessaging from "./pages/AdminRiderMessaging";
+import ActivityLogs from "./pages/ActivityLogs";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -40,6 +42,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/deliveries',
     '/admin/promos',
     '/admin/payments',
+    '/admin/messages',
+    '/admin/activity',
     '/rider',
   ].includes(location.pathname);
   
@@ -72,6 +76,8 @@ const App = () => (
             <Route path="/admin/deliveries" element={<DeliveryManagement />} />
             <Route path="/admin/promos" element={<PromoCodesManagement />} />
             <Route path="/admin/payments" element={<PaymentVerification />} />
+            <Route path="/admin/messages" element={<AdminRiderMessaging />} />
+            <Route path="/admin/activity" element={<ActivityLogs />} />
             <Route path="/vendor" element={<VendorDashboard />} />
             <Route path="/vendor/register" element={<VendorRegistration />} />
             <Route path="/vendor/analytics" element={<VendorAnalytics />} />

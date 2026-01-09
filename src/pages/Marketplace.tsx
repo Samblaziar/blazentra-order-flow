@@ -52,12 +52,14 @@ const Marketplace = () => {
   }, []);
 
   const loadProducts = async () => {
+    // Load products - RLS now allows public viewing
     const { data, error } = await supabase
       .from('vendor_products')
       .select(`
         *,
         vendor:vendors(business_name, location)
       `)
+      .eq('is_available', true)
       .order('created_at', { ascending: false });
 
     if (error) {

@@ -27,6 +27,7 @@ export function Header() {
     { path: '/', label: 'Home' },
     { path: '/order', label: 'Place Order' },
     { path: '/track', label: 'Track Order' },
+    { path: '/marketplace', label: 'Shop' },
   ];
 
   return (

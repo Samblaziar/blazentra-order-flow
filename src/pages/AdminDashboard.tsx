@@ -6,7 +6,7 @@ import { OrderStatus, statusLabels } from '@/types/order';
 import { 
   LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, 
   CheckSquare, Square, ArrowRight, DollarSign, Image, Store, Users,
-  CreditCard, Tag, MapPin, Bike
+  CreditCard, Tag, MapPin, Bike, MessageCircle, Activity, Archive
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -27,15 +27,17 @@ interface DbOrder {
   created_at: string;
   updated_at: string;
   mpesa_transaction_code: string | null;
+  is_archived?: boolean;
 }
 
-const statusFilters: { status: OrderStatus | 'all'; label: string; icon: React.ElementType }[] = [
-  { status: 'all', label: 'All Orders', icon: LayoutDashboard },
+const statusFilters: { status: OrderStatus | 'all' | 'archived'; label: string; icon: React.ElementType }[] = [
+  { status: 'all', label: 'Active Orders', icon: LayoutDashboard },
   { status: 'pending', label: 'Pending', icon: Clock },
   { status: 'preparing', label: 'Preparing', icon: Package },
   { status: 'ready', label: 'Ready', icon: Package },
   { status: 'onway', label: 'On the Way', icon: Truck },
   { status: 'delivered', label: 'Delivered', icon: CheckCircle },
+  { status: 'archived', label: 'Archived', icon: Archive },
 ];
 
 const statuses: OrderStatus[] = ['pending', 'preparing', 'ready', 'onway', 'delivered'];
@@ -43,7 +45,7 @@ const statuses: OrderStatus[] = ['pending', 'preparing', 'ready', 'onway', 'deli
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<DbOrder[]>([]);
-  const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
+  const [filter, setFilter] = useState<OrderStatus | 'all' | 'archived'>('all');
   const [loading, setLoading] = useState(true);
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
@@ -223,16 +225,19 @@ const AdminDashboard = () => {
   };
 
   const filteredOrders = filter === 'all' 
-    ? orders 
-    : orders.filter(order => order.status === filter);
+    ? orders.filter(o => !o.is_archived)
+    : filter === 'archived'
+    ? orders.filter(o => o.is_archived)
+    : orders.filter(order => order.status === filter && !order.is_archived);
 
   const orderCounts = {
-    all: orders.length,
-    pending: orders.filter(o => o.status === 'pending').length,
-    preparing: orders.filter(o => o.status === 'preparing').length,
-    ready: orders.filter(o => o.status === 'ready').length,
-    onway: orders.filter(o => o.status === 'onway').length,
-    delivered: orders.filter(o => o.status === 'delivered').length,
+    all: orders.filter(o => !o.is_archived).length,
+    pending: orders.filter(o => o.status === 'pending' && !o.is_archived).length,
+    preparing: orders.filter(o => o.status === 'preparing' && !o.is_archived).length,
+    ready: orders.filter(o => o.status === 'ready' && !o.is_archived).length,
+    onway: orders.filter(o => o.status === 'onway' && !o.is_archived).length,
+    delivered: orders.filter(o => o.status === 'delivered' && !o.is_archived).length,
+    archived: orders.filter(o => o.is_archived).length,
   };
 
   // Transform DB order to component format
@@ -304,6 +309,14 @@ const AdminDashboard = () => {
                 <CreditCard className="w-4 h-4 mr-1" />
                 Payments
               </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/messages')}>
+                <MessageCircle className="w-4 h-4 mr-1" />
+                Messages
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/activity')}>
+                <Activity className="w-4 h-4 mr-1" />
+                Activity
+              </Button>
               <Button variant="outline" size="sm" onClick={() => navigate('/rider')}>
                 <Bike className="w-4 h-4 mr-1" />
                 Riders
@@ -364,7 +377,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8">
           {statusFilters.map(({ status, label, icon: Icon }) => (
             <button
               key={status}
@@ -377,7 +390,7 @@ const AdminDashboard = () => {
             >
               <Icon className={`w-6 h-6 mb-2 ${filter === status ? 'text-white' : 'text-accent'}`} />
               <div className={`text-2xl font-bold ${filter === status ? 'text-white' : 'text-foreground'}`}>
-                {orderCounts[status]}
+                {orderCounts[status as keyof typeof orderCounts]}
               </div>
               <div className={`text-xs ${filter === status ? 'text-white/80' : 'text-muted-foreground'}`}>
                 {label}
