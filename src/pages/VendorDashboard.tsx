@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUpload } from '@/components/ImageUpload';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image } from 'lucide-react';
+import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image, Clock, Home, AlertCircle } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
@@ -29,6 +29,7 @@ interface Vendor {
   description: string | null;
   categories: string[];
   is_active: boolean;
+  approval_status: string;
 }
 
 const VendorDashboard = () => {
@@ -80,7 +81,7 @@ const VendorDashboard = () => {
       return;
     }
 
-    // Get vendor profile - use service role context to get even pending vendors
+    // Get vendor profile
     const { data: vendorData, error: vendorError } = await supabase
       .from('vendors')
       .select('*')
@@ -92,9 +93,16 @@ const VendorDashboard = () => {
     }
 
     if (vendorData) {
-      // Check if vendor is approved
-      if (vendorData.approval_status !== 'approved') {
-        toast.error('Your vendor account is pending approval. Please wait for admin approval.');
+      // Check approval status - show appropriate message
+      if (vendorData.approval_status === 'pending') {
+        setVendor(vendorData);
+        setIsLoading(false);
+        // Don't sign out - let them see pending status
+        return;
+      }
+      
+      if (vendorData.approval_status === 'rejected') {
+        toast.error('Your vendor application was rejected. Please contact support.');
         await supabase.auth.signOut();
         navigate('/');
         return;
@@ -230,6 +238,39 @@ const VendorDashboard = () => {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  // Show pending approval screen
+  if (vendor?.approval_status === 'pending') {
+    return (
+      <div className="min-h-screen bg-secondary/30 flex items-center justify-center p-4">
+        <div className="bg-card rounded-2xl p-8 shadow-elevated max-w-md w-full text-center">
+          <div className="w-20 h-20 gradient-hero rounded-full flex items-center justify-center mx-auto mb-6">
+            <Clock className="w-10 h-10 text-white" />
+          </div>
+          <h1 className="text-2xl font-bold mb-2">Pending Approval</h1>
+          <p className="text-muted-foreground mb-6">
+            Thank you for registering, <strong>{vendor.business_name}</strong>! Your vendor account is currently under review. We'll notify you once approved.
+          </p>
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-xl p-4 mb-6">
+            <div className="flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
+              <AlertCircle className="w-5 h-5" />
+              <span className="font-medium">Status: Awaiting Admin Review</span>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={() => navigate('/')} className="flex-1">
+              <Home className="w-4 h-4 mr-2" />
+              Go Home
+            </Button>
+            <Button variant="outline" onClick={handleLogout} className="flex-1">
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
