@@ -13,19 +13,28 @@ interface STKPushRequest {
   orderNumber: string;
 }
 
+// Use sandbox for testing, production for live
+const USE_SANDBOX = true; // Set to false for production
+
+const SANDBOX_URL = "https://sandbox.safaricom.co.ke";
+const PRODUCTION_URL = "https://api.safaricom.co.ke";
+const BASE_URL = USE_SANDBOX ? SANDBOX_URL : PRODUCTION_URL;
+
 async function getAccessToken(): Promise<string> {
   const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
   const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
   
   if (!consumerKey || !consumerSecret) {
-    throw new Error("M-Pesa credentials not configured");
+    console.error("Missing M-Pesa credentials");
+    throw new Error("M-Pesa credentials not configured. Please contact admin.");
   }
 
   const auth = btoa(`${consumerKey}:${consumerSecret}`);
   
-  // Using production URL for live transactions
+  console.log(`Attempting to get access token from ${BASE_URL}...`);
+  
   const response = await fetch(
-    "https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
+    `${BASE_URL}/oauth/v1/generate?grant_type=client_credentials`,
     {
       headers: {
         Authorization: `Basic ${auth}`,
@@ -33,15 +42,22 @@ async function getAccessToken(): Promise<string> {
     }
   );
 
+  const responseText = await response.text();
+  console.log("Auth response status:", response.status);
+  
   if (!response.ok) {
-    const error = await response.text();
-    console.error("Failed to get access token:", error);
-    throw new Error("Failed to authenticate with M-Pesa");
+    console.error("Failed to get access token:", responseText);
+    throw new Error(`M-Pesa authentication failed: ${response.status}`);
   }
 
-  const data = await response.json();
-  console.log("Access token obtained successfully");
-  return data.access_token;
+  try {
+    const data = JSON.parse(responseText);
+    console.log("Access token obtained successfully");
+    return data.access_token;
+  } catch (e) {
+    console.error("Failed to parse auth response:", responseText);
+    throw new Error("Invalid response from M-Pesa");
+  }
 }
 
 function formatPhoneNumber(phone: string): string {
@@ -58,6 +74,7 @@ function formatPhoneNumber(phone: string): string {
     cleaned = "254" + cleaned;
   }
   
+  console.log(`Formatted phone: ${phone} -> ${cleaned}`);
   return cleaned;
 }
 
@@ -68,7 +85,21 @@ serve(async (req) => {
   }
 
   try {
-    const { phone, amount, orderId, orderNumber }: STKPushRequest = await req.json();
+    const requestBody = await req.text();
+    console.log("Raw request body:", requestBody);
+    
+    let parsedBody: STKPushRequest;
+    try {
+      parsedBody = JSON.parse(requestBody);
+    } catch (e) {
+      console.error("Failed to parse request body:", e);
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON in request body" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+    
+    const { phone, amount, orderId, orderNumber } = parsedBody;
     
     console.log("STK Push request received:", { phone, amount, orderId, orderNumber });
 
@@ -80,36 +111,52 @@ serve(async (req) => {
       );
     }
 
+    // Validate phone number format
+    const formattedPhone = formatPhoneNumber(phone);
+    if (formattedPhone.length !== 12) {
+      console.error("Invalid phone number length:", formattedPhone);
+      return new Response(
+        JSON.stringify({ error: "Invalid phone number format. Please use format: 07XXXXXXXX" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     const accessToken = await getAccessToken();
     const timestamp = new Date().toISOString().replace(/[-:T.Z]/g, "").substring(0, 14);
     
-    // BLAZENTRA Till Number (Lipa Na M-Pesa Buy Goods)
-    const tillNumber = "4532950";
+    // For sandbox testing, use test shortcode
+    // For production, use actual Till Number
+    const shortCode = USE_SANDBOX ? "174379" : "4532950"; // Sandbox uses test shortcode
     const passkey = Deno.env.get("MPESA_PASSKEY");
     
     if (!passkey) {
-      throw new Error("M-Pesa passkey not configured");
+      console.error("M-Pesa passkey not configured");
+      return new Response(
+        JSON.stringify({ error: "M-Pesa passkey not configured. Please contact admin." }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
     }
     
-    const password = btoa(`${tillNumber}${passkey}${timestamp}`);
-    
-    const formattedPhone = formatPhoneNumber(phone);
-    console.log("Formatted phone:", formattedPhone);
+    const password = btoa(`${shortCode}${passkey}${timestamp}`);
 
     // Get the callback URL
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const callbackUrl = `${supabaseUrl}/functions/v1/mpesa-callback`;
     console.log("Callback URL:", callbackUrl);
     
-    // Using CustomerBuyGoodsOnline for Till Number
+    // Transaction type depends on mode
+    // Sandbox: CustomerPayBillOnline (for test shortcode)
+    // Production: CustomerBuyGoodsOnline (for Till number)
+    const transactionType = USE_SANDBOX ? "CustomerPayBillOnline" : "CustomerBuyGoodsOnline";
+    
     const stkPushPayload = {
-      BusinessShortCode: tillNumber,
+      BusinessShortCode: shortCode,
       Password: password,
       Timestamp: timestamp,
-      TransactionType: "CustomerBuyGoodsOnline",
+      TransactionType: transactionType,
       Amount: Math.ceil(amount),
       PartyA: formattedPhone,
-      PartyB: tillNumber,
+      PartyB: shortCode,
       PhoneNumber: formattedPhone,
       CallBackURL: callbackUrl,
       AccountReference: orderNumber || orderId.substring(0, 12),
@@ -117,10 +164,10 @@ serve(async (req) => {
     };
 
     console.log("STK Push payload:", JSON.stringify(stkPushPayload, null, 2));
+    console.log(`Sending STK push to ${BASE_URL}/mpesa/stkpush/v1/processrequest`);
 
-    // Using production URL
     const stkResponse = await fetch(
-      "https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
+      `${BASE_URL}/mpesa/stkpush/v1/processrequest`,
       {
         method: "POST",
         headers: {
@@ -131,8 +178,21 @@ serve(async (req) => {
       }
     );
 
-    const stkResult = await stkResponse.json();
-    console.log("STK Push response:", JSON.stringify(stkResult, null, 2));
+    const stkResultText = await stkResponse.text();
+    console.log("STK Push raw response:", stkResultText);
+    
+    let stkResult;
+    try {
+      stkResult = JSON.parse(stkResultText);
+    } catch (e) {
+      console.error("Failed to parse STK response:", stkResultText);
+      return new Response(
+        JSON.stringify({ error: "Invalid response from M-Pesa API" }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+    
+    console.log("STK Push parsed response:", JSON.stringify(stkResult, null, 2));
 
     if (stkResult.ResponseCode === "0") {
       // Store the pending payment in the database
@@ -153,6 +213,8 @@ serve(async (req) => {
 
       if (insertError) {
         console.error("Error inserting payment record:", insertError);
+      } else {
+        console.log("Payment record inserted successfully");
       }
 
       return new Response(
@@ -165,11 +227,23 @@ serve(async (req) => {
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     } else {
+      // Handle specific error codes
+      let errorMessage = stkResult.errorMessage || stkResult.ResponseDescription || "STK Push failed";
+      
+      // Common error codes
+      if (stkResult.errorCode === "400.002.02") {
+        errorMessage = "Invalid phone number format";
+      } else if (stkResult.errorCode === "500.001.1001") {
+        errorMessage = "Unable to process request. Please try again.";
+      } else if (stkResult.errorCode === "404.001.04") {
+        errorMessage = "Phone number not registered for M-Pesa";
+      }
+      
       console.error("STK Push failed:", stkResult);
       return new Response(
         JSON.stringify({
           success: false,
-          error: stkResult.errorMessage || stkResult.ResponseDescription || "STK Push failed",
+          error: errorMessage,
           details: stkResult,
         }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
@@ -178,7 +252,10 @@ serve(async (req) => {
   } catch (error: any) {
     console.error("Error in mpesa-stk-push:", error);
     return new Response(
-      JSON.stringify({ error: error.message || "Internal server error" }),
+      JSON.stringify({ 
+        error: error.message || "Internal server error",
+        hint: "Check that M-Pesa credentials are correctly configured"
+      }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }

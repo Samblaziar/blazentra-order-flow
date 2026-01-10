@@ -488,6 +488,82 @@ export type Database = {
           },
         ]
       }
+      payment_distributions: {
+        Row: {
+          created_at: string
+          id: string
+          mpesa_transaction_code: string | null
+          order_id: string | null
+          platform_amount: number
+          rider_amount: number
+          rider_id: string | null
+          rider_paid: boolean | null
+          rider_paid_at: string | null
+          total_amount: number
+          updated_at: string
+          vendor_amount: number
+          vendor_id: string | null
+          vendor_paid: boolean | null
+          vendor_paid_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mpesa_transaction_code?: string | null
+          order_id?: string | null
+          platform_amount?: number
+          rider_amount?: number
+          rider_id?: string | null
+          rider_paid?: boolean | null
+          rider_paid_at?: string | null
+          total_amount: number
+          updated_at?: string
+          vendor_amount?: number
+          vendor_id?: string | null
+          vendor_paid?: boolean | null
+          vendor_paid_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mpesa_transaction_code?: string | null
+          order_id?: string | null
+          platform_amount?: number
+          rider_amount?: number
+          rider_id?: string | null
+          rider_paid?: boolean | null
+          rider_paid_at?: string | null
+          total_amount?: number
+          updated_at?: string
+          vendor_amount?: number
+          vendor_id?: string | null
+          vendor_paid?: boolean | null
+          vendor_paid_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_distributions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_distributions_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_distributions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_rules: {
         Row: {
           base_fee: number
