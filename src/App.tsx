@@ -18,9 +18,11 @@ import VendorAnalytics from "./pages/VendorAnalytics";
 import Marketplace from "./pages/Marketplace";
 import OrderHistory from "./pages/OrderHistory";
 import RiderDashboard from "./pages/RiderDashboard";
+import RiderRegistration from "./pages/RiderRegistration";
 import DeliveryManagement from "./pages/DeliveryManagement";
 import PromoCodesManagement from "./pages/PromoCodesManagement";
 import PaymentVerification from "./pages/PaymentVerification";
+import PaymentDistribution from "./pages/PaymentDistribution";
 import AdminRiderMessaging from "./pages/AdminRiderMessaging";
 import ActivityLogs from "./pages/ActivityLogs";
 import Auth from "./pages/Auth";
@@ -42,9 +44,11 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/deliveries',
     '/admin/promos',
     '/admin/payments',
+    '/admin/distributions',
     '/admin/messages',
     '/admin/activity',
     '/rider',
+    '/rider/register',
   ].includes(location.pathname);
   
   return (
@@ -76,12 +80,14 @@ const App = () => (
             <Route path="/admin/deliveries" element={<DeliveryManagement />} />
             <Route path="/admin/promos" element={<PromoCodesManagement />} />
             <Route path="/admin/payments" element={<PaymentVerification />} />
+            <Route path="/admin/distributions" element={<PaymentDistribution />} />
             <Route path="/admin/messages" element={<AdminRiderMessaging />} />
             <Route path="/admin/activity" element={<ActivityLogs />} />
             <Route path="/vendor" element={<VendorDashboard />} />
             <Route path="/vendor/register" element={<VendorRegistration />} />
             <Route path="/vendor/analytics" element={<VendorAnalytics />} />
             <Route path="/rider" element={<RiderDashboard />} />
+            <Route path="/rider/register" element={<RiderRegistration />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
