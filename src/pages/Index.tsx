@@ -13,6 +13,11 @@ const categories: ServiceCategory[] = [
   'delivery',
   'events',
   'shopping',
+  'beauty',
+  'electronics',
+  'pharmacy',
+  'home-garden',
+  'sports',
 ];
 
 const Index = () => {

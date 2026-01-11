@@ -23,6 +23,11 @@ const categories: ServiceCategory[] = [
   'delivery',
   'events',
   'shopping',
+  'beauty',
+  'electronics',
+  'pharmacy',
+  'home-garden',
+  'sports',
 ];
 
 interface OrderItem {
@@ -472,50 +477,93 @@ const PlaceOrder = () => {
                   Order Items
                 </h2>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {items.map((item, index) => (
-                    <div key={index} className="flex gap-2 items-start p-3 bg-secondary/50 rounded-xl">
-                      <div className="flex-1 grid grid-cols-2 gap-2">
+                    <div key={index} className="p-4 bg-secondary/50 rounded-xl space-y-3">
+                      {/* Item Name */}
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Item Name</label>
                         <Input
-                          placeholder="Item name"
+                          placeholder="e.g., Burger, Fries, etc."
                           value={item.name}
                           onChange={(e) => updateItem(index, 'name', e.target.value)}
-                          className="col-span-2 sm:col-span-1"
                         />
-                        <div className="flex gap-2">
-                          <Input
+                      </div>
+                      
+                      {/* Price Selection - Easy buttons */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Price (Ksh)</label>
+                        <div className="flex flex-wrap gap-2">
+                          {[50, 100, 150, 200, 300, 500, 1000].map((price) => (
+                            <button
+                              key={price}
+                              type="button"
+                              onClick={() => updateItem(index, 'price', price)}
+                              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                                item.price === price
+                                  ? 'bg-accent text-white shadow-md'
+                                  : 'bg-background hover:bg-muted border border-input'
+                              }`}
+                            >
+                              {price}
+                            </button>
+                          ))}
+                          <input
                             type="number"
-                            placeholder="Price (Ksh)"
-                            value={item.price || ''}
-                            onChange={(e) => updateItem(index, 'price', Number(e.target.value))}
+                            placeholder="Other"
+                            value={![50, 100, 150, 200, 300, 500, 1000].includes(item.price) && item.price > 0 ? item.price : ''}
+                            onChange={(e) => updateItem(index, 'price', Number(e.target.value) || 0)}
+                            className="w-20 px-3 py-2 rounded-lg text-sm font-semibold bg-background border border-input focus:ring-2 focus:ring-accent focus:outline-none"
                             min={0}
                           />
-                          <div className="flex items-center gap-1 bg-background rounded-lg px-2">
-                            <button
-                              type="button"
-                              onClick={() => updateItem(index, 'quantity', Math.max(1, item.quantity - 1))}
-                              className="p-1 hover:bg-muted rounded"
-                            >
-                              <Minus className="w-4 h-4" />
-                            </button>
-                            <span className="w-8 text-center font-medium">{item.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateItem(index, 'quantity', item.quantity + 1)}
-                              className="p-1 hover:bg-muted rounded"
-                            >
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
+                        </div>
+                        {item.price > 0 && (
+                          <p className="text-sm text-accent font-medium mt-1">
+                            Selected: Ksh {item.price.toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Quantity Controls */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">Quantity</span>
+                        <div className="flex items-center gap-3 bg-background rounded-xl px-3 py-2 border border-input">
+                          <button
+                            type="button"
+                            onClick={() => updateItem(index, 'quantity', Math.max(1, item.quantity - 1))}
+                            className="w-8 h-8 rounded-lg bg-muted hover:bg-accent hover:text-white flex items-center justify-center transition-all"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-8 text-center font-bold text-lg">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateItem(index, 'quantity', item.quantity + 1)}
+                            className="w-8 h-8 rounded-lg bg-muted hover:bg-accent hover:text-white flex items-center justify-center transition-all"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
+
+                      {/* Item Subtotal */}
+                      {item.price > 0 && item.name && (
+                        <div className="flex justify-between items-center pt-2 border-t border-border">
+                          <span className="text-muted-foreground text-sm">Subtotal</span>
+                          <span className="font-bold text-accent">
+                            Ksh {(item.price * item.quantity).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+                      {/* Remove Button */}
                       {items.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeItem(index)}
-                          className="p-2 text-destructive hover:bg-destructive/10 rounded-lg"
+                          className="w-full py-2 text-destructive hover:bg-destructive/10 rounded-lg text-sm font-medium flex items-center justify-center gap-2"
                         >
                           <Trash2 className="w-4 h-4" />
+                          Remove Item
                         </button>
                       )}
                     </div>

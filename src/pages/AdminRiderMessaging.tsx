@@ -106,36 +106,51 @@ const AdminRiderMessaging = () => {
   };
 
   const loadMessages = async () => {
-    if (!selectedRider) return;
+    if (!selectedRider || !currentUserId) return;
 
     let query = supabase
       .from('messages')
       .select('*')
+      .eq('message_type', 'admin_rider')
       .order('created_at', { ascending: true });
 
     if (isAdmin && selectedRider.id !== 'admin') {
-      // Admin viewing conversation with specific rider
-      query = query.or(`and(sender_id.eq.${currentUserId},receiver_id.eq.${selectedRider.user_id}),and(sender_id.eq.${selectedRider.user_id},receiver_id.eq.${currentUserId})`);
+      // Admin viewing conversation with specific rider - get messages where admin sent to this rider or rider sent to admin
+      query = query.or(`sender_id.eq.${currentUserId},receiver_id.eq.${currentUserId}`)
+        .or(`sender_id.eq.${selectedRider.user_id},receiver_id.eq.${selectedRider.user_id}`);
     } else if (!isAdmin) {
-      // Rider viewing conversation with admin
-      query = query.eq('message_type', 'admin_rider');
+      // Rider viewing messages - get all admin_rider messages involving this rider
+      query = query.or(`sender_id.eq.${currentUserId},receiver_id.eq.${currentUserId}`);
     }
 
-    const { data } = await query;
-    setMessages(data || []);
+    const { data, error } = await query;
+    
+    if (error) {
+      console.error('Error loading messages:', error);
+      return;
+    }
+    
+    // Filter to only show relevant messages
+    const relevantMessages = (data || []).filter(m => {
+      if (isAdmin && selectedRider.id !== 'admin') {
+        return (m.sender_id === currentUserId && m.receiver_id === selectedRider.user_id) ||
+               (m.sender_id === selectedRider.user_id && (m.receiver_id === currentUserId || m.receiver_id === null));
+      }
+      return true;
+    });
+    
+    setMessages(relevantMessages);
 
     // Mark messages as read
-    if (data) {
-      const unreadIds = data
-        .filter(m => !m.is_read && m.receiver_id === currentUserId)
-        .map(m => m.id);
-      
-      if (unreadIds.length > 0) {
-        await supabase
-          .from('messages')
-          .update({ is_read: true })
-          .in('id', unreadIds);
-      }
+    const unreadIds = relevantMessages
+      .filter(m => !m.is_read && m.receiver_id === currentUserId)
+      .map(m => m.id);
+    
+    if (unreadIds.length > 0) {
+      await supabase
+        .from('messages')
+        .update({ is_read: true })
+        .in('id', unreadIds);
     }
   };
 

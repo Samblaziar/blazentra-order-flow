@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
+import { CartProvider } from "@/contexts/CartContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
 import Index from "./pages/Index";
 import PlaceOrder from "./pages/PlaceOrder";
 import TrackOrder from "./pages/TrackOrder";
@@ -25,6 +27,8 @@ import PaymentVerification from "./pages/PaymentVerification";
 import PaymentDistribution from "./pages/PaymentDistribution";
 import AdminRiderMessaging from "./pages/AdminRiderMessaging";
 import ActivityLogs from "./pages/ActivityLogs";
+import Cart from "./pages/Cart";
+import Wishlist from "./pages/Wishlist";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -61,39 +65,45 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner position="top-center" />
-      <BrowserRouter>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/order" element={<PlaceOrder />} />
-            <Route path="/track" element={<TrackOrder />} />
-            <Route path="/marketplace" element={<Marketplace />} />
-            <Route path="/history" element={<OrderHistory />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/manage" element={<AdminManagement />} />
-            <Route path="/admin/pricing" element={<PricingManagement />} />
-            <Route path="/admin/categories" element={<CategoryImagesManagement />} />
-            <Route path="/admin/vendors" element={<VendorApprovals />} />
-            <Route path="/admin/deliveries" element={<DeliveryManagement />} />
-            <Route path="/admin/promos" element={<PromoCodesManagement />} />
-            <Route path="/admin/payments" element={<PaymentVerification />} />
-            <Route path="/admin/distributions" element={<PaymentDistribution />} />
-            <Route path="/admin/messages" element={<AdminRiderMessaging />} />
-            <Route path="/admin/activity" element={<ActivityLogs />} />
-            <Route path="/vendor" element={<VendorDashboard />} />
-            <Route path="/vendor/register" element={<VendorRegistration />} />
-            <Route path="/vendor/analytics" element={<VendorAnalytics />} />
-            <Route path="/rider" element={<RiderDashboard />} />
-            <Route path="/rider/register" element={<RiderRegistration />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Layout>
-      </BrowserRouter>
-    </TooltipProvider>
+    <CartProvider>
+      <WishlistProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner position="top-center" />
+          <BrowserRouter>
+            <Layout>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/order" element={<PlaceOrder />} />
+                <Route path="/track" element={<TrackOrder />} />
+                <Route path="/marketplace" element={<Marketplace />} />
+                <Route path="/cart" element={<Cart />} />
+                <Route path="/wishlist" element={<Wishlist />} />
+                <Route path="/history" element={<OrderHistory />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/manage" element={<AdminManagement />} />
+                <Route path="/admin/pricing" element={<PricingManagement />} />
+                <Route path="/admin/categories" element={<CategoryImagesManagement />} />
+                <Route path="/admin/vendors" element={<VendorApprovals />} />
+                <Route path="/admin/deliveries" element={<DeliveryManagement />} />
+                <Route path="/admin/promos" element={<PromoCodesManagement />} />
+                <Route path="/admin/payments" element={<PaymentVerification />} />
+                <Route path="/admin/distributions" element={<PaymentDistribution />} />
+                <Route path="/admin/messages" element={<AdminRiderMessaging />} />
+                <Route path="/admin/activity" element={<ActivityLogs />} />
+                <Route path="/vendor" element={<VendorDashboard />} />
+                <Route path="/vendor/register" element={<VendorRegistration />} />
+                <Route path="/vendor/analytics" element={<VendorAnalytics />} />
+                <Route path="/rider" element={<RiderDashboard />} />
+                <Route path="/rider/register" element={<RiderRegistration />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Layout>
+          </BrowserRouter>
+        </TooltipProvider>
+      </WishlistProvider>
+    </CartProvider>
   </QueryClientProvider>
 );
 
