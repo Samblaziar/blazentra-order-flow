@@ -6,7 +6,12 @@ import {
   WashingMachine, 
   Bike, 
   PartyPopper, 
-  ShoppingBag 
+  ShoppingBag,
+  Sparkles,
+  Smartphone,
+  Pill,
+  Home,
+  Dumbbell
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +29,11 @@ const categoryIcons: Record<ServiceCategory, React.ElementType> = {
   'delivery': Bike,
   'events': PartyPopper,
   'shopping': ShoppingBag,
+  'beauty': Sparkles,
+  'electronics': Smartphone,
+  'pharmacy': Pill,
+  'home-garden': Home,
+  'sports': Dumbbell,
 };
 
 const categoryColors: Record<ServiceCategory, string> = {
@@ -34,6 +44,11 @@ const categoryColors: Record<ServiceCategory, string> = {
   'delivery': 'from-amber-400 to-orange-500',
   'events': 'from-pink-400 to-rose-500',
   'shopping': 'from-teal-400 to-cyan-500',
+  'beauty': 'from-pink-400 to-fuchsia-500',
+  'electronics': 'from-slate-400 to-gray-600',
+  'pharmacy': 'from-red-400 to-rose-500',
+  'home-garden': 'from-lime-400 to-green-500',
+  'sports': 'from-blue-400 to-indigo-500',
 };
 
 export function CategoryCard({ category, onClick, selected }: CategoryCardProps) {

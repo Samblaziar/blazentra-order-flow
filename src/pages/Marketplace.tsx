@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { useCart } from '@/contexts/CartContext';
+import { useWishlist } from '@/contexts/WishlistContext';
+import { categoryLabels, categoryIcons, ServiceCategory } from '@/types/order';
 import { 
   Search, Star, ShoppingCart, Store, Package, 
-  Filter, Grid3X3, List, Heart, MessageSquare,
-  Flame, TrendingUp, Clock, Percent, ChevronRight
+  Grid3X3, List, Heart, MessageSquare,
+  Flame, TrendingUp, Percent, ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -44,6 +47,8 @@ interface CategoryImage {
 
 const Marketplace = () => {
   const navigate = useNavigate();
+  const { addItem: addToCart, getItemCount } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [categoryImages, setCategoryImages] = useState<CategoryImage[]>([]);
@@ -52,17 +57,7 @@ const Marketplace = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  const categories = ['all', 'fast-food', 'groceries', 'clothes', 'laundry', 'delivery', 'events', 'shopping'];
-  
-  const categoryIcons: Record<string, string> = {
-    'fast-food': '🍔',
-    'groceries': '🛒',
-    'clothes': '👕',
-    'laundry': '🧺',
-    'delivery': '📦',
-    'events': '🎉',
-    'shopping': '🛍️',
-  };
+  const categories = ['all', ...Object.keys(categoryLabels)] as const;
 
   useEffect(() => {
     loadData();
@@ -117,13 +112,32 @@ const Marketplace = () => {
   // Hot deals (simulated - in production you'd have a deals table)
   const hotDeals = products.slice(0, 6);
 
-  const handleAddToOrder = (product: Product) => {
+  const handleAddToCart = (product: Product) => {
     if (!product.is_available) {
       toast.error('This item is currently out of stock');
       return;
     }
-    navigate(`/order?category=${product.category}&product=${product.id}`);
-    toast.success(`${product.name} - Go to order page to complete purchase`);
+    addToCart({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image_url: product.image_url,
+      vendor_id: product.vendor_id,
+      vendor_name: product.vendor?.business_name,
+      category: product.category,
+    });
+  };
+
+  const handleToggleWishlist = (product: Product) => {
+    toggleWishlist({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image_url: product.image_url,
+      vendor_id: product.vendor_id,
+      vendor_name: product.vendor?.business_name,
+      category: product.category,
+    });
   };
 
   if (loading) {
@@ -168,6 +182,25 @@ const Marketplace = () => {
               />
             </div>
           </div>
+
+          {/* Cart & Wishlist Floating Buttons */}
+          <div className="absolute top-4 right-4 flex gap-2">
+            <Link to="/wishlist">
+              <Button variant="secondary" size="icon" className="relative">
+                <Heart className="w-5 h-5" />
+              </Button>
+            </Link>
+            <Link to="/cart">
+              <Button variant="secondary" size="icon" className="relative">
+                <ShoppingCart className="w-5 h-5" />
+                {getItemCount() > 0 && (
+                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-accent text-white text-xs rounded-full flex items-center justify-center">
+                    {getItemCount()}
+                  </span>
+                )}
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -185,8 +218,8 @@ const Marketplace = () => {
                   selectedCategory === cat ? 'bg-accent hover:bg-accent/90' : ''
                 }`}
               >
-                {cat !== 'all' && <span className="mr-1">{categoryIcons[cat]}</span>}
-                {cat === 'all' ? 'All' : cat.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                {cat !== 'all' && <span className="mr-1">{categoryIcons[cat as ServiceCategory]}</span>}
+                {cat === 'all' ? 'All' : categoryLabels[cat as ServiceCategory]}
               </Button>
             ))}
           </div>
@@ -213,7 +246,9 @@ const Marketplace = () => {
                   key={product.id} 
                   product={product} 
                   rating={getProductRating(product.id)}
-                  onAddToOrder={handleAddToOrder}
+                  onAddToCart={handleAddToCart}
+                  onToggleWishlist={handleToggleWishlist}
+                  isWishlisted={isInWishlist(product.id)}
                   featured
                 />
               ))}
@@ -237,7 +272,7 @@ const Marketplace = () => {
                   <div 
                     key={product.id}
                     className="bg-card rounded-xl p-3 shadow-sm hover:shadow-md transition-all cursor-pointer group"
-                    onClick={() => handleAddToOrder(product)}
+                    onClick={() => handleAddToCart(product)}
                   >
                     <div className="aspect-square rounded-lg overflow-hidden bg-secondary mb-2 relative">
                       {product.image_url ? (
@@ -329,7 +364,9 @@ const Marketplace = () => {
                 key={product.id} 
                 product={product} 
                 rating={getProductRating(product.id)}
-                onAddToOrder={handleAddToOrder}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                isWishlisted={isInWishlist(product.id)}
               />
             ))}
           </div>
@@ -340,7 +377,9 @@ const Marketplace = () => {
                 key={product.id} 
                 product={product} 
                 rating={getProductRating(product.id)}
-                onAddToOrder={handleAddToOrder}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                isWishlisted={isInWishlist(product.id)}
               />
             ))}
           </div>
@@ -389,16 +428,18 @@ const Marketplace = () => {
 const ProductCard = ({ 
   product, 
   rating, 
-  onAddToOrder,
+  onAddToCart,
+  onToggleWishlist,
+  isWishlisted,
   featured = false
 }: { 
   product: Product; 
   rating: { average: number; count: number } | null;
-  onAddToOrder: (product: Product) => void;
+  onAddToCart: (product: Product) => void;
+  onToggleWishlist: (product: Product) => void;
+  isWishlisted: boolean;
   featured?: boolean;
 }) => {
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  
   return (
     <div className={`bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all group ${featured ? 'ring-2 ring-accent/20' : ''}`}>
       {/* Product Image */}
@@ -423,15 +464,15 @@ const ProductCard = ({
         
         {/* Wishlist Button */}
         <button 
-          onClick={(e) => { e.stopPropagation(); setIsWishlisted(!isWishlisted); }}
-          className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={(e) => { e.stopPropagation(); onToggleWishlist(product); }}
+          className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all"
         >
           <Heart className={`w-4 h-4 ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
         </button>
         
         {/* Quick Add Button */}
         <button 
-          onClick={() => onAddToOrder(product)}
+          onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
           className="absolute bottom-2 right-2 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity text-white hover:bg-accent/90"
         >
           <ShoppingCart className="w-5 h-5" />
@@ -475,15 +516,19 @@ const ProductCard = ({
 const ProductListItem = ({ 
   product, 
   rating, 
-  onAddToOrder 
+  onAddToCart,
+  onToggleWishlist,
+  isWishlisted
 }: { 
   product: Product; 
   rating: { average: number; count: number } | null;
-  onAddToOrder: (product: Product) => void;
+  onAddToCart: (product: Product) => void;
+  onToggleWishlist: (product: Product) => void;
+  isWishlisted: boolean;
 }) => {
   return (
     <div className="bg-card rounded-xl p-4 shadow-sm flex gap-4 hover:shadow-md transition-all">
-      <div className="w-28 h-28 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
+      <div className="w-28 h-28 rounded-lg overflow-hidden bg-secondary flex-shrink-0 relative">
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
         ) : (
@@ -491,6 +536,12 @@ const ProductListItem = ({
             <Package className="w-10 h-10 text-muted-foreground" />
           </div>
         )}
+        <button 
+          onClick={() => onToggleWishlist(product)}
+          className="absolute top-1 right-1 w-6 h-6 bg-white/90 rounded-full flex items-center justify-center"
+        >
+          <Heart className={`w-3 h-3 ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
+        </button>
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
@@ -522,9 +573,9 @@ const ProductListItem = ({
               </div>
             )}
           </div>
-          <Button onClick={() => onAddToOrder(product)} disabled={!product.is_available}>
+          <Button onClick={() => onAddToCart(product)} disabled={!product.is_available}>
             <ShoppingCart className="w-4 h-4 mr-2" />
-            Order Now
+            Add to Cart
           </Button>
         </div>
       </div>
