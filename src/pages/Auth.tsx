@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Mail, Lock, User, ArrowRight, Store } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Store, Eye, EyeOff } from 'lucide-react';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
 type AuthMode = 'login' | 'signup';
@@ -14,6 +14,7 @@ const Auth = () => {
   const [mode, setMode] = useState<AuthMode>('login');
   const [isLoading, setIsLoading] = useState(false);
   const [isFirstUser, setIsFirstUser] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -52,14 +53,28 @@ const Auth = () => {
   };
 
   const checkUserRoleAndRedirect = async (userId: string) => {
+    // Check user roles
     const { data: roles } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId);
 
-    if (roles?.some(r => r.role === 'admin')) {
+    // Check if user is a rider
+    const { data: vendorData } = await supabase
+      .from('vendors')
+      .select('is_rider, approval_status')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    const isAdmin = roles?.some(r => r.role === 'admin');
+    const isVendor = roles?.some(r => r.role === 'vendor');
+    const isRider = vendorData?.is_rider === true;
+
+    if (isAdmin) {
       navigate('/admin');
-    } else if (roles?.some(r => r.role === 'vendor')) {
+    } else if (isRider) {
+      navigate('/rider');
+    } else if (isVendor && !isRider) {
       navigate('/vendor');
     } else {
       navigate('/');
@@ -109,8 +124,10 @@ const Auth = () => {
               business_name: formData.businessName,
               phone: formData.phone,
               email: formData.email,
+              is_rider: false,
+              approval_status: 'pending',
             });
-            toast.success('Vendor account created!');
+            toast.success('Vendor account created! Awaiting approval.');
           } else {
             // Regular user
             await supabase.from('user_roles').insert({
@@ -142,7 +159,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4">
+    <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-secondary/30 to-background">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <img src={blazentraLogo} alt="BLAZENTRA" className="h-16 mx-auto mb-4" />
@@ -247,16 +264,26 @@ const Auth = () => {
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   name="password"
                   value={formData.password}
                   onChange={handleInputChange}
                   placeholder="••••••••"
-                  className="pl-10"
+                  className="pl-10 pr-10"
                   required
                   minLength={6}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
               </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {showPassword ? 'Click eye to hide password' : 'Click eye to show password'}
+              </p>
             </div>
 
             <Button

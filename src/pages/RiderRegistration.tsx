@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Bike, ArrowRight, ArrowLeft, Check, Phone, MapPin, User } from 'lucide-react';
+import { Bike, ArrowRight, ArrowLeft, Check, Phone, MapPin, User, Eye, EyeOff } from 'lucide-react';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
 const RiderRegistration = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const [authData, setAuthData] = useState({
     email: '',
@@ -86,12 +88,12 @@ const RiderRegistration = () => {
       // Wait for session
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      // Add vendor role (riders are vendors with is_rider=true)
+      // Add vendor role (riders are tracked via is_rider flag in vendors table)
       const { error: roleError } = await supabase
         .from('user_roles')
         .insert({
           user_id: authResult.user.id,
-          role: 'vendor',
+          role: 'vendor' as const,
         });
       
       if (roleError) {
@@ -197,25 +199,45 @@ const RiderRegistration = () => {
             
             <div>
               <label className="block text-sm font-medium mb-1.5">Password *</label>
-              <Input
-                type="password"
-                value={authData.password}
-                onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
-                placeholder="Min. 6 characters"
-                required
-                minLength={6}
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  value={authData.password}
+                  onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
+                  placeholder="Min. 6 characters"
+                  className="pr-10"
+                  required
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
             
             <div>
               <label className="block text-sm font-medium mb-1.5">Confirm Password *</label>
-              <Input
-                type="password"
-                value={authData.confirmPassword}
-                onChange={(e) => setAuthData({ ...authData, confirmPassword: e.target.value })}
-                placeholder="Repeat your password"
-                required
-              />
+              <div className="relative">
+                <Input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={authData.confirmPassword}
+                  onChange={(e) => setAuthData({ ...authData, confirmPassword: e.target.value })}
+                  placeholder="Repeat your password"
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
             
             <Button type="submit" className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600">
