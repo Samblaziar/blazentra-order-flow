@@ -11,6 +11,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import blazentraLogo from '@/assets/blazentra-logo.png';
+import { AdminNotifications } from '@/components/AdminNotifications';
 
 interface DbOrder {
   id: string;
@@ -283,6 +284,7 @@ const AdminDashboard = () => {
                 <h1 className="text-2xl font-bold">Admin Dashboard</h1>
                 <p className="text-muted-foreground text-sm">Manage and track all orders</p>
               </div>
+              <AdminNotifications />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/pricing')}>
