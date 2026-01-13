@@ -13,8 +13,8 @@ interface STKPushRequest {
   orderNumber: string;
 }
 
-// Use sandbox for testing, production for live
-const USE_SANDBOX = true; // Set to false for production
+// PRODUCTION MODE - Using live M-Pesa API with Till Number 4532950
+const USE_SANDBOX = false;
 
 const SANDBOX_URL = "https://sandbox.safaricom.co.ke";
 const PRODUCTION_URL = "https://api.safaricom.co.ke";
