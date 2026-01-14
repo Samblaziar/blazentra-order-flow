@@ -125,8 +125,8 @@ serve(async (req) => {
     const timestamp = new Date().toISOString().replace(/[-:T.Z]/g, "").substring(0, 14);
     
     // For sandbox testing, use test shortcode
-    // For production, use actual Till Number
-    const shortCode = USE_SANDBOX ? "174379" : "4532950"; // Sandbox uses test shortcode
+    // For production, use actual Till Number from secrets
+    const shortCode = USE_SANDBOX ? "174379" : (Deno.env.get("MPESA_SHORTCODE") || "4532950");
     const passkey = Deno.env.get("MPESA_PASSKEY");
     
     if (!passkey) {
