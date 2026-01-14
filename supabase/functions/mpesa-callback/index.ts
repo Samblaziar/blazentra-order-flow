@@ -41,10 +41,10 @@ serve(async (req) => {
     console.log("Result code:", resultCode);
     console.log("Result desc:", resultDesc);
 
-    // Find the payment record
+    // Find the payment record with order details
     const { data: payment, error: findError } = await supabase
       .from("mpesa_payments")
-      .select("*, orders(*)")
+      .select("*, orders(id, order_number, phone, customer_name, total_amount)")
       .eq("checkout_request_id", checkoutRequestId)
       .maybeSingle();
 
@@ -83,7 +83,7 @@ serve(async (req) => {
       console.log("Payment successful:", { mpesaReceiptNumber, amount, phoneNumber });
 
       // Update payment record
-      await supabase
+      const { error: updatePaymentError } = await supabase
         .from("mpesa_payments")
         .update({
           status: "completed",
@@ -93,8 +93,12 @@ serve(async (req) => {
         })
         .eq("id", payment.id);
 
+      if (updatePaymentError) {
+        console.error("Error updating payment:", updatePaymentError);
+      }
+
       // Update order payment status
-      await supabase
+      const { error: updateOrderError } = await supabase
         .from("orders")
         .update({
           payment_status: "paid",
@@ -102,7 +106,42 @@ serve(async (req) => {
         })
         .eq("id", payment.order_id);
 
+      if (updateOrderError) {
+        console.error("Error updating order:", updateOrderError);
+      }
+
       console.log("Payment and order updated successfully");
+
+      // Send SMS confirmation to customer
+      try {
+        const order = payment.orders;
+        if (order && order.phone) {
+          const smsMessage = `BLAZENTRA Payment Confirmed! Ksh ${amount} received for order ${order.order_number}. Receipt: ${mpesaReceiptNumber}. Thank you for shopping with us!`;
+          
+          const smsResponse = await fetch(
+            `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-sms`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+              },
+              body: JSON.stringify({
+                to: order.phone,
+                message: smsMessage,
+                orderId: payment.order_id,
+                type: "payment_confirmed",
+              }),
+            }
+          );
+          
+          const smsResult = await smsResponse.json();
+          console.log("Payment confirmation SMS sent:", smsResult);
+        }
+      } catch (smsError) {
+        console.error("Failed to send payment confirmation SMS:", smsError);
+        // Don't fail the callback if SMS fails
+      }
     } else {
       // Payment failed
       console.log("Payment failed:", resultDesc);

@@ -78,6 +78,8 @@ const PlaceOrder = () => {
   const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'delivery'>('mpesa');
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+  const [depositPaid, setDepositPaid] = useState(false);
+  const [depositOrder, setDepositOrder] = useState<{ id: string; orderNumber: string; depositAmount: number; totalAmount: number } | null>(null);
 
   useEffect(() => {
     if (selectedCategory) {
@@ -172,6 +174,10 @@ const PlaceOrder = () => {
   const subtotal = itemsTotal + deliveryFee;
   const totalAmount = Math.max(0, subtotal - promoDiscount);
   const validItemCount = items.filter(item => item.name && item.price > 0).length;
+  
+  // 70% deposit for pay-on-delivery orders
+  const depositAmount = Math.ceil(totalAmount * 0.7);
+  const remainingAmount = totalAmount - depositAmount;
 
   const handleApplyPromo = (discount: number, code: string) => {
     setPromoDiscount(discount);
@@ -205,6 +211,10 @@ const PlaceOrder = () => {
     setIsSubmitting(true);
 
     try {
+      // For pay-on-delivery, require 70% deposit
+      const isPayOnDelivery = paymentMethod === 'delivery';
+      const initialPaymentStatus = isPayOnDelivery ? 'deposit_required' : 'pending';
+      
       const { data: order, error } = await supabase
         .from('orders')
         .insert([{
@@ -221,7 +231,7 @@ const PlaceOrder = () => {
           promo_code: appliedPromoCode,
           vendor_id: selectedVendor?.id || null,
           status: 'pending',
-          payment_status: paymentMethod === 'delivery' ? 'pay_on_delivery' : 'pending',
+          payment_status: initialPaymentStatus,
           payment_method: paymentMethod,
         }])
         .select('id, order_number, total_amount')
@@ -270,10 +280,14 @@ const PlaceOrder = () => {
       
       // Send SMS notification to customer
       try {
+        const smsMessage = isPayOnDelivery 
+          ? `Thank you for your order with BLAZENTRA! Order ${order.order_number}. Total: Ksh ${totalAmount}. A 70% deposit (Ksh ${depositAmount}) is required to proceed.`
+          : `Thank you for your order with BLAZENTRA! Order ${order.order_number} has been placed. Total: Ksh ${totalAmount}. Complete payment to proceed.`;
+        
         await supabase.functions.invoke('send-sms', {
           body: {
             to: formData.phone,
-            message: `Thank you for your order with BLAZENTRA! Order ${order.order_number} has been placed successfully. Total: Ksh ${totalAmount}. ${paymentMethod === 'delivery' ? 'Pay on delivery.' : 'Complete payment to proceed.'}`,
+            message: smsMessage,
             orderId: order.id,
             type: 'order_confirmation',
           },
@@ -281,6 +295,16 @@ const PlaceOrder = () => {
         console.log('Order confirmation SMS sent');
       } catch (smsError) {
         console.error('Failed to send SMS:', smsError);
+      }
+
+      if (isPayOnDelivery) {
+        // Set up deposit payment flow
+        setDepositOrder({
+          id: order.id,
+          orderNumber: order.order_number,
+          depositAmount: depositAmount,
+          totalAmount: order.total_amount,
+        });
       }
 
       setCreatedOrder({
@@ -294,6 +318,21 @@ const PlaceOrder = () => {
       toast.error('Failed to place order. Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDepositComplete = () => {
+    setDepositPaid(true);
+    toast.success('Deposit paid! Your order will be processed.');
+    // Update order status
+    if (depositOrder) {
+      supabase
+        .from('orders')
+        .update({ payment_status: 'deposit_paid' })
+        .eq('id', depositOrder.id)
+        .then(() => {
+          console.log('Order status updated to deposit_paid');
+        });
     }
   };
 
@@ -631,6 +670,7 @@ const PlaceOrder = () => {
               <PaymentMethodSelector
                 selectedMethod={paymentMethod}
                 onMethodChange={setPaymentMethod}
+                totalAmount={totalAmount}
               />
 
               {/* Loyalty Card Preview */}
@@ -666,30 +706,83 @@ const PlaceOrder = () => {
           <div className="animate-fade-in">
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mb-2">
-                {paymentMethod === 'delivery' ? 'Order Placed!' : 'Complete Payment'}
+                {paymentMethod === 'delivery' 
+                  ? (depositPaid ? 'Deposit Paid!' : 'Pay 70% Deposit') 
+                  : 'Complete Payment'}
               </h1>
               <p className="text-muted-foreground">
-                Order {createdOrder.orderNumber} - Ksh {createdOrder.totalAmount.toLocaleString()}
+                Order {createdOrder.orderNumber} - Total: Ksh {createdOrder.totalAmount.toLocaleString()}
               </p>
             </div>
 
             {paymentMethod === 'delivery' ? (
-              <div className="bg-card rounded-2xl p-8 shadow-elevated text-center">
-                <CheckCircle className="w-20 h-20 text-accent mx-auto mb-4" />
-                <h2 className="text-2xl font-bold mb-2">Order Confirmed!</h2>
-                <p className="text-muted-foreground mb-6">
-                  Your order has been placed successfully. <br />
-                  Pay <span className="font-bold text-accent">Ksh {createdOrder.totalAmount.toLocaleString()}</span> when your order is delivered.
-                </p>
-                <Button 
-                  variant="accent" 
-                  size="lg" 
-                  onClick={handlePaymentComplete}
-                  className="w-full"
-                >
-                  Track My Order
-                </Button>
-              </div>
+              depositPaid ? (
+                <div className="bg-card rounded-2xl p-8 shadow-elevated text-center">
+                  <CheckCircle className="w-20 h-20 text-accent mx-auto mb-4" />
+                  <h2 className="text-2xl font-bold mb-2">Deposit Confirmed!</h2>
+                  <p className="text-muted-foreground mb-4">
+                    Your 70% deposit has been received. Your order is being processed.
+                  </p>
+                  <div className="bg-secondary/50 rounded-xl p-4 mb-6">
+                    <div className="flex justify-between text-sm mb-2">
+                      <span>Deposit Paid:</span>
+                      <span className="font-bold text-accent">Ksh {depositOrder?.depositAmount.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Balance on Delivery:</span>
+                      <span className="font-bold">Ksh {(depositOrder ? depositOrder.totalAmount - depositOrder.depositAmount : remainingAmount).toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="accent" 
+                    size="lg" 
+                    onClick={handlePaymentComplete}
+                    className="w-full"
+                  >
+                    Track My Order
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Deposit Info Card */}
+                  <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/50 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <span className="text-2xl">💰</span>
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg mb-1">70% Deposit Required</h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          For pay-on-delivery orders, a 70% deposit is required to confirm your order. The remaining 30% will be paid when your order is delivered.
+                        </p>
+                        <div className="bg-background rounded-xl p-4 space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Order Total:</span>
+                            <span className="font-medium">Ksh {createdOrder.totalAmount.toLocaleString()}</span>
+                          </div>
+                          <div className="flex justify-between text-accent">
+                            <span className="font-medium">Deposit (70%):</span>
+                            <span className="font-bold text-lg">Ksh {depositAmount.toLocaleString()}</span>
+                          </div>
+                          <div className="flex justify-between border-t pt-2">
+                            <span className="text-muted-foreground">Pay on Delivery:</span>
+                            <span className="font-medium">Ksh {remainingAmount.toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* M-Pesa Payment for Deposit */}
+                  <MpesaPayment
+                    orderId={createdOrder.id}
+                    orderNumber={createdOrder.orderNumber}
+                    amount={depositAmount}
+                    phone={formData.phone}
+                    onPaymentComplete={handleDepositComplete}
+                  />
+                </div>
+              )
             ) : (
               <MpesaPayment
                 orderId={createdOrder.id}
@@ -705,7 +798,7 @@ const PlaceOrder = () => {
                 onClick={handlePaymentComplete}
                 className="text-sm text-muted-foreground hover:text-accent"
               >
-                {paymentMethod === 'delivery' ? 'Go to home →' : 'Skip payment for now →'}
+                {depositPaid ? 'Go to home →' : (paymentMethod === 'delivery' ? 'Skip deposit (order may be delayed) →' : 'Skip payment for now →')}
               </button>
             </div>
           </div>
