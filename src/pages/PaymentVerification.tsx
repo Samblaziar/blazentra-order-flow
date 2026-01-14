@@ -24,7 +24,7 @@ interface PaymentOrder {
 const PaymentVerification = () => {
   const [orders, setOrders] = useState<PaymentOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending_verification' | 'paid' | 'pending'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending_verification' | 'paid' | 'pending' | 'deposit_required' | 'deposit_paid'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -84,12 +84,18 @@ const PaymentVerification = () => {
     switch (status) {
       case 'paid':
         return <Badge className="bg-green-100 text-green-800">Paid</Badge>;
+      case 'deposit_paid':
+        return <Badge className="bg-blue-100 text-blue-800">Deposit Paid</Badge>;
+      case 'deposit_required':
+        return <Badge className="bg-orange-100 text-orange-800">Deposit Required</Badge>;
       case 'pending_verification':
         return <Badge className="bg-amber-100 text-amber-800">Pending Verification</Badge>;
       case 'pending':
         return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
       case 'failed':
         return <Badge className="bg-red-100 text-red-800">Failed</Badge>;
+      case 'pay_on_delivery':
+        return <Badge className="bg-purple-100 text-purple-800">Pay on Delivery</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
