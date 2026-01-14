@@ -6,6 +6,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Log all incoming requests for debugging
+console.log("M-Pesa callback function initialized");
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
