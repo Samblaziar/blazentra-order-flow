@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blazentra Mobile - React Native App</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+        .section {
+            margin: 30px 0;
+        }
+        .section h2 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .code-block {
+            background: #f5f5f5;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+        }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .feature-card {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .feature-card h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .status.active {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .links {
+            margin: 20px 0;
+        }
+        .links a {
+            display: inline-block;
+            margin-right: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Blazentra Mobile App</h1>
+        <p class="subtitle">React Native version of the Blazentra order and delivery platform</p>
+        
+        <div class="section">
+            <h2>Project Status</h2>
+            <p>
+                <span class="status active">✓ Scaffold Created</span>
+                <span class="status pending">⏳ Development in Progress</span>
+            </p>
+        </div>
+
+        <div class="section">
+            <h2>Quick Start</h2>
+            <p>Navigate to the mobile directory and follow these steps:</p>
+            <div class="code-block">
+cd mobile<br>
+npm install<br>
+npm start
+            </div>
+            <p>Then select your platform:</p>
+            <ul>
+                <li><strong>iOS:</strong> <code>npm run ios</code></li>
+                <li><strong>Android:</strong> <code>npm run android</code></li>
+                <li><strong>Web:</strong> <code>npm run web</code></li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2>Key Features</h2>
+            <div class="features">
+                <div class="feature-card">
+                    <h3>🛒 Customer</h3>
+                    <p>Browse marketplace, place orders, track deliveries</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🏪 Vendor</h3>
+                    <p>Manage products, orders, and analytics</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🚴 Rider</h3>
+                    <p>Accept deliveries, track routes, manage earnings</p>
+                </div>
+                <div class="feature-card">
+                    <h3>⚙️ Admin</h3>
+                    <p>System management and user administration</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Technology Stack</h2>
+            <ul>
+                <li><strong>React Native</strong> - Cross-platform mobile framework</li>
+                <li><strong>Expo</strong> - Development platform and SDK</li>
+                <li><strong>React Navigation</strong> - Navigation management</li>
+                <li><strong>Supabase</strong> - Backend and database</li>
+                <li><strong>React Query</strong> - Data fetching and caching</li>
+                <li><strong>TypeScript</strong> - Type-safe development</li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2>Project Structure</h2>
+            <div class="code-block">
+mobile/<br>
+├── src/<br>
+│   ├── screens/          # Screen components<br>
+│   ├── components/       # Reusable UI components<br>
+│   ├── contexts/         # React contexts<br>
+│   ├── lib/              # Utilities and Supabase client<br>
+│   └── types/            # TypeScript type definitions<br>
+├── package.json          # Dependencies<br>
+├── app.json              # Expo configuration<br>
+└── tsconfig.json         # TypeScript configuration
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Environment Setup</h2>
+            <p>Create a <code>.env</code> file in the mobile directory:</p>
+            <div class="code-block">
+EXPO_PUBLIC_SUPABASE_URL=your_supabase_url<br>
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key<br>
+EXPO_PUBLIC_API_URL=your_api_url
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Documentation</h2>
+            <p>For detailed information, see:</p>
+            <div class="links">
+                <a href="./mobile/README.md">📖 Mobile README</a>
+                <a href="https://reactnative.dev/">React Native Docs</a>
+                <a href="https://expo.dev/">Expo Documentation</a>
+                <a href="https://supabase.com/docs">Supabase Docs</a>
+            </div>
+        </div>
+
+        <div class="section" style="background: #f0f4ff; padding: 20px; border-radius: 8px; margin-top: 40px;">
+            <h3>Next Steps</h3>
+            <ol>
+                <li>Install dependencies: <code>npm install</code></li>
+                <li>Configure environment variables in <code>.env</code></li>
+                <li>Start development server: <code>npm start</code></li>
+                <li>Implement authentication screens</li>
+                <li>Build out feature screens</li>
+                <li>Connect to Supabase backend</li>
+                <li>Add push notifications</li>
+                <li>Test on iOS and Android</li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>

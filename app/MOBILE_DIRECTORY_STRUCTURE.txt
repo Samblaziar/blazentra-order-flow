@@ -1,0 +1,129 @@
+blazentra-order-flow/
+├── web/                                    # Existing React web app
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── pages/
+│   │   ├── components/
+│   │   └── ...
+│   └── package.json
+│
+├── mobile/                                 # NEW - React Native app
+│   ├── src/
+│   │   ├── App.tsx                        # Main app with navigation
+│   │   ├── index.js                       # Entry point
+│   │   │
+│   │   ├── screens/                       # Screen components
+│   │   │   ├── HomeScreen.tsx
+│   │   │   ├── AuthScreen.tsx
+│   │   │   ├── CartScreen.tsx
+│   │   │   ├── MarketplaceScreen.tsx
+│   │   │   ├── OrderHistoryScreen.tsx
+│   │   │   ├── ProfileScreen.tsx
+│   │   │   ├── PlaceOrderScreen.tsx
+│   │   │   ├── TrackOrderScreen.tsx
+│   │   │   └── admin/
+│   │   │       ├── VendorDashboardScreen.tsx
+│   │   │       ├── RiderDashboardScreen.tsx
+│   │   │       └── AdminDashboardScreen.tsx
+│   │   │
+│   │   ├── components/                    # Reusable UI components
+│   │   │   ├── Button.tsx
+│   │   │   ├── Input.tsx
+│   │   │   ├── Card.tsx
+│   │   │   └── Badge.tsx
+│   │   │
+│   │   ├── contexts/                      # React Context API
+│   │   │   ├── CartContext.tsx
+│   │   │   └── WishlistContext.tsx
+│   │   │
+│   │   ├── hooks/                         # Custom hooks
+│   │   │   └── useAuth.ts
+│   │   │
+│   │   ├── lib/                           # Utilities
+│   │   │   ├── supabase.ts                # Supabase client
+│   │   │   └── utils.ts                   # Helper functions
+│   │   │
+│   │   └── types/                         # TypeScript types
+│   │       └── index.ts
+│   │
+│   ├── .env.example                       # Environment template
+│   ├── .env                                # (Create with your credentials)
+│   ├── .gitignore
+│   ├── app.json                           # Expo configuration
+│   ├── index.js                           # Root entry point
+│   ├── package.json                       # Dependencies
+│   ├── tsconfig.json                      # TypeScript config
+│   ├── README.md                          # Mobile app documentation
+│   └── assets/                            # Images, fonts (to be added)
+│       ├── icon.png
+│       ├── splash.png
+│       ├── adaptive-icon.png
+│       └── fonts/
+│           ├── PlusJakartaSans-Regular.ttf
+│           └── PlusJakartaSans-Bold.ttf
+│
+├── supabase/                               # Existing Supabase config
+│   ├── config.toml
+│   ├── migrations/
+│   └── functions/
+│
+├── MOBILE_PROJECT_SUMMARY.md               # Project overview
+├── MOBILE_DEVELOPMENT_GUIDE.md             # Detailed development guide
+├── MOBILE_QUICK_REFERENCE.md               # Quick reference card
+├── MOBILE_SETUP.html                       # Visual setup guide
+└── README.md                               # Main project README
+
+═══════════════════════════════════════════════════════════════════════
+
+KEY FILES SUMMARY:
+
+Mobile App Main Files:
+  - mobile/package.json          → Dependencies configuration
+  - mobile/app.json              → Expo app configuration
+  - mobile/src/App.tsx           → Navigation & routing setup
+  - mobile/src/index.js          → Entry point
+  - mobile/.env                  → Environment variables (create this)
+
+Screens:
+  - mobile/src/screens/*.tsx     → 10 screen components
+  - mobile/src/screens/*/        → Role-specific dashboards
+
+Components:
+  - mobile/src/components/       → 4 reusable UI components
+
+State Management:
+  - mobile/src/contexts/         → Cart & Wishlist contexts
+  - mobile/src/hooks/            → Authentication hook
+
+Utilities:
+  - mobile/src/lib/supabase.ts   → Supabase client setup
+  - mobile/src/lib/utils.ts      → Helper functions
+  - mobile/src/types/index.ts    → TypeScript definitions
+
+═══════════════════════════════════════════════════════════════════════
+
+QUICK STATISTICS:
+
+Total Files Created:        30+
+Screen Components:          10
+Reusable Components:        4
+Context Providers:          2
+Custom Hooks:              1
+Type Definitions:          Multiple
+Documentation Files:       4
+
+Code Size:
+  - TypeScript Files:       ~2000+ lines
+  - Configuration Files:    ~500 lines
+  - Documentation:          ~3000 lines
+
+Dependencies Configured:
+  - React Native:           0.74.1
+  - Expo:                   51.0.0
+  - React:                  18.3.1
+  - Navigation:             React Navigation 6.1.11
+  - Supabase:               2.89.0
+  - React Query:            5.83.0
+  - TypeScript:             5.3.3
+
+═══════════════════════════════════════════════════════════════════════
