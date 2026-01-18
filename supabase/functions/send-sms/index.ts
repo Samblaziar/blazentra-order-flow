@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,19 +43,30 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const { to, message, orderId, type }: SMSRequest = await req.json();
 
+    if (!to || !message) {
+      return new Response(
+        JSON.stringify({ error: "Missing 'to' or 'message' field" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     const apiKey = Deno.env.get("AFRICASTALKING_API_KEY");
     const username = Deno.env.get("AFRICASTALKING_USERNAME");
 
     if (!apiKey || !username) {
-      console.error("Missing Africa's Talking credentials");
+      console.error("Missing Africa's Talking credentials - AFRICASTALKING_API_KEY or AFRICASTALKING_USERNAME not set");
       return new Response(
-        JSON.stringify({ error: "SMS service not configured" }),
+        JSON.stringify({ 
+          error: "SMS service not configured", 
+          details: "Missing AFRICASTALKING_API_KEY or AFRICASTALKING_USERNAME secrets" 
+        }),
         { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
 
     const formattedPhone = formatPhoneNumber(to);
     console.log(`Sending SMS to ${formattedPhone}: ${message.substring(0, 50)}...`);
+    console.log(`Using username: ${username}, API Key set: ${!!apiKey}`);
 
     // Africa's Talking API endpoint
     const apiUrl = username === 'sandbox' 
@@ -67,7 +77,12 @@ const handler = async (req: Request): Promise<Response> => {
     formData.append('username', username);
     formData.append('to', formattedPhone);
     formData.append('message', message);
-    formData.append('from', 'BLAZENTRA'); // Sender ID
+    // Only include 'from' for production (sender ID must be registered)
+    if (username !== 'sandbox') {
+      formData.append('from', 'BLAZENTRA');
+    }
+
+    console.log(`Making request to: ${apiUrl}`);
 
     const response = await fetch(apiUrl, {
       method: 'POST',
@@ -79,9 +94,28 @@ const handler = async (req: Request): Promise<Response> => {
       body: formData.toString(),
     });
 
-    const result = await response.json();
-    console.log("Africa's Talking response:", JSON.stringify(result));
+    // Get response as text first to handle both JSON and text responses
+    const responseText = await response.text();
+    console.log(`Africa's Talking raw response (${response.status}):`, responseText);
 
+    // Try to parse as JSON
+    let result;
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      // If not JSON, return the text error
+      console.error("Africa's Talking returned non-JSON response:", responseText);
+      return new Response(
+        JSON.stringify({ 
+          error: "SMS API error", 
+          details: responseText,
+          hint: "Check if AFRICASTALKING_API_KEY and AFRICASTALKING_USERNAME are correct. For sandbox testing, username should be 'sandbox'."
+        }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Check for success
     if (result.SMSMessageData?.Recipients?.[0]?.status === 'Success' || 
         result.SMSMessageData?.Recipients?.[0]?.statusCode === 101) {
       console.log("SMS sent successfully");
@@ -99,7 +133,8 @@ const handler = async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({ 
           error: "Failed to send SMS", 
-          details: result 
+          details: result,
+          recipient: result.SMSMessageData?.Recipients?.[0] 
         }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUpload } from '@/components/ImageUpload';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image, Clock, Home, AlertCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image, Clock, Home, AlertCircle, Bell } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
 import blazentraLogo from '@/assets/blazentra-logo.png';
 
@@ -32,12 +32,22 @@ interface Vendor {
   approval_status: string;
 }
 
+interface VendorNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 const VendorDashboard = () => {
   const navigate = useNavigate();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [products, setProducts] = useState<VendorProduct[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'settings'>('products');
+  const [notifications, setNotifications] = useState<VendorNotification[]>([]);
+  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'notifications' | 'settings'>('products');
   const [isLoading, setIsLoading] = useState(true);
   const [showProductForm, setShowProductForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<VendorProduct | null>(null);
@@ -111,6 +121,16 @@ const VendorDashboard = () => {
       setVendor(vendorData);
       loadProducts(vendorData.id);
       loadOrders(vendorData.id);
+      loadNotifications(vendorData.id);
+      
+      // Subscribe to realtime notifications
+      const channel = supabase
+        .channel('vendor-notifications')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'vendor_notifications' },
+          () => loadNotifications(vendorData.id)
+        )
+        .subscribe();
     } else {
       toast.error('Vendor profile not found. Please register as a vendor.');
       navigate('/vendor/register');
@@ -138,6 +158,30 @@ const VendorDashboard = () => {
       .order('created_at', { ascending: false });
 
     if (data) setOrders(data);
+  };
+
+  const loadNotifications = async (vendorId: string) => {
+    const { data, error } = await supabase
+      .from('vendor_notifications')
+      .select('*')
+      .eq('vendor_id', vendorId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (!error && data) {
+      setNotifications(data as VendorNotification[]);
+    }
+  };
+
+  const markNotificationRead = async (notificationId: string) => {
+    await supabase
+      .from('vendor_notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('id', notificationId);
+    
+    if (vendor) {
+      loadNotifications(vendor.id);
+    }
   };
 
   const handleLogout = async () => {
@@ -298,23 +342,28 @@ const VendorDashboard = () => {
       <div className="border-b bg-card">
         <div className="container mx-auto px-4">
           <div className="flex gap-1">
-            {(['products', 'orders', 'analytics', 'settings'] as const).map((tab) => (
+            {(['products', 'orders', 'notifications', 'analytics', 'settings'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => {
                   if (tab === 'analytics') {
                     navigate('/vendor/analytics');
                   } else {
-                    setActiveTab(tab as 'products' | 'orders' | 'settings');
+                    setActiveTab(tab as 'products' | 'orders' | 'notifications' | 'settings');
                   }
                 }}
-                className={`px-4 py-3 font-medium capitalize transition-colors border-b-2 -mb-px ${
+                className={`px-4 py-3 font-medium capitalize transition-colors border-b-2 -mb-px flex items-center gap-1 ${
                   activeTab === tab
                     ? 'border-accent text-accent'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {tab}
+                {tab === 'notifications' && notifications.filter(n => !n.is_read).length > 0 && (
+                  <span className="w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                    {notifications.filter(n => !n.is_read).length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -520,8 +569,59 @@ const VendorDashboard = () => {
                     </div>
                   </div>
                 ))}
+          </div>
+        )}
+
+        {/* Notifications Tab */}
+        {activeTab === 'notifications' && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <Bell className="w-5 h-5" />
+              Notifications
+            </h2>
+            
+            {notifications.length === 0 ? (
+              <div className="text-center py-12 bg-card rounded-2xl">
+                <Bell className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">No notifications yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {notifications.map((notification) => (
+                  <div 
+                    key={notification.id}
+                    onClick={() => markNotificationRead(notification.id)}
+                    className={`bg-card rounded-xl p-4 shadow-card cursor-pointer transition-all ${
+                      !notification.is_read ? 'border-l-4 border-accent' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        notification.type === 'order' ? 'bg-green-100 text-green-600' :
+                        notification.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
+                        'bg-blue-100 text-blue-600'
+                      }`}>
+                        {notification.type === 'order' ? <ShoppingBag className="w-5 h-5" /> :
+                         notification.type === 'warning' ? <AlertCircle className="w-5 h-5" /> :
+                         <Bell className="w-5 h-5" />}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold">{notification.title}</p>
+                        <p className="text-sm text-muted-foreground">{notification.message}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(notification.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                      {!notification.is_read && (
+                        <div className="w-2 h-2 bg-accent rounded-full" />
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
+          </div>
+        )
           </div>
         )}
 

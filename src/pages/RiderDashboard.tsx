@@ -152,8 +152,7 @@ const RiderDashboard = () => {
   const loadNotifications = async (riderId?: string) => {
     if (!riderId) return;
     
-    // Use any type to bypass strict typing for new table
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('rider_notifications')
       .select('*')
       .eq('rider_id', riderId)
@@ -166,10 +165,25 @@ const RiderDashboard = () => {
   };
 
   const markNotificationRead = async (notificationId: string) => {
-    await (supabase as any)
+    await supabase
       .from('rider_notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', notificationId);
+      
+    // Reload notifications
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const { data: vendorData } = await supabase
+        .from('vendors')
+        .select('id')
+        .eq('user_id', session.user.id)
+        .eq('is_rider', true)
+        .maybeSingle();
+      
+      if (vendorData) {
+        loadNotifications(vendorData.id);
+      }
+    }
   };
 
   const updateDeliveryStatus = async (assignmentId: string, newStatus: string) => {
