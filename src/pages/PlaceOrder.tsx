@@ -297,6 +297,24 @@ const PlaceOrder = () => {
         console.error('Failed to send SMS:', smsError);
       }
 
+      // Send notification to vendor if order is for a specific vendor
+      if (selectedVendor) {
+        try {
+          await supabase
+            .from('vendor_notifications')
+            .insert({
+              vendor_id: selectedVendor.id,
+              title: 'New Order Received',
+              message: `New order ${order.order_number} from ${formData.customerName}. Total: Ksh ${totalAmount}. Items: ${validItems.map(i => `${i.quantity}x ${i.name}`).join(', ')}`,
+              type: 'order',
+              order_id: order.id,
+            });
+          console.log('Vendor notification sent');
+        } catch (notifyError) {
+          console.error('Failed to send vendor notification:', notifyError);
+        }
+      }
+
       if (isPayOnDelivery) {
         // Set up deposit payment flow
         setDepositOrder({

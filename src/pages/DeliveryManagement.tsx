@@ -149,6 +149,17 @@ const DeliveryManagement = () => {
       console.error('Assignment error:', assignError);
     }
 
+    // Send notification to rider
+    await supabase
+      .from('rider_notifications')
+      .insert({
+        rider_id: rider.id,
+        title: 'New Delivery Assignment',
+        message: `You have been assigned order ${delivery?.order?.order_number || ''} to ${delivery?.order?.location || 'deliver'}. Customer: ${delivery?.order?.customer_name || 'Unknown'}`,
+        type: 'assignment',
+        order_id: orderId,
+      });
+
     toast.success(`Rider ${rider.business_name} assigned`);
     setAssigningOrder(null);
     loadDeliveries();
