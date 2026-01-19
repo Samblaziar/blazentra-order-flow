@@ -23,38 +23,55 @@ async function getAccessToken(baseUrl: string): Promise<string> {
   const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
   
   if (!consumerKey || !consumerSecret) {
-    console.error("Missing M-Pesa credentials");
-    throw new Error("M-Pesa credentials not configured. Please contact admin.");
+    console.error("Missing M-Pesa credentials - check secrets configuration");
+    throw new Error("M-Pesa credentials not configured. Please contact admin to set MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET.");
   }
 
+  // Log key length for debugging (not the actual key)
+  console.log(`Consumer key length: ${consumerKey.length}, Secret length: ${consumerSecret.length}`);
+  
   const auth = btoa(`${consumerKey}:${consumerSecret}`);
   
-  console.log(`Attempting to get access token from ${baseUrl}...`);
+  console.log(`Attempting to get access token from ${baseUrl}/oauth/v1/generate...`);
   
-  const response = await fetch(
-    `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-    {
-      headers: {
-        Authorization: `Basic ${auth}`,
-      },
-    }
-  );
-
-  const responseText = await response.text();
-  console.log("Auth response status:", response.status);
-  
-  if (!response.ok) {
-    console.error("Failed to get access token:", responseText);
-    throw new Error(`M-Pesa authentication failed: ${response.status}`);
-  }
-
   try {
+    const response = await fetch(
+      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Basic ${auth}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    const responseText = await response.text();
+    console.log("Auth response status:", response.status);
+    console.log("Auth response body:", responseText.substring(0, 200));
+    
+    if (!response.ok) {
+      // Parse error for better feedback
+      let errorDetails = responseText;
+      try {
+        const errorJson = JSON.parse(responseText);
+        errorDetails = errorJson.errorMessage || errorJson.error_description || responseText;
+      } catch {}
+      
+      console.error("Failed to get access token:", errorDetails);
+      throw new Error(`M-Pesa authentication failed (${response.status}): ${errorDetails}. Please verify your Consumer Key and Consumer Secret in Safaricom Developer Portal.`);
+    }
+
     const data = JSON.parse(responseText);
-    console.log("Access token obtained successfully");
+    if (!data.access_token) {
+      throw new Error("No access token in response");
+    }
+    
+    console.log("Access token obtained successfully, expires in:", data.expires_in);
     return data.access_token;
-  } catch (e) {
-    console.error("Failed to parse auth response:", responseText);
-    throw new Error("Invalid response from M-Pesa");
+  } catch (fetchError: any) {
+    console.error("Network error getting access token:", fetchError.message);
+    throw new Error(`Failed to connect to M-Pesa API: ${fetchError.message}`);
   }
 }
 

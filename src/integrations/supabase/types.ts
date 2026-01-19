@@ -808,6 +808,45 @@ export type Database = {
           },
         ]
       }
+      trusted_customers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          deposit_percentage: number | null
+          id: string
+          is_trusted: boolean | null
+          notes: string | null
+          phone: string
+          updated_at: string
+          waive_deposit: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          deposit_percentage?: number | null
+          id?: string
+          is_trusted?: boolean | null
+          notes?: string | null
+          phone: string
+          updated_at?: string
+          waive_deposit?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          deposit_percentage?: number | null
+          id?: string
+          is_trusted?: boolean | null
+          notes?: string | null
+          phone?: string
+          updated_at?: string
+          waive_deposit?: boolean | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
