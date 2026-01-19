@@ -621,8 +621,6 @@ const VendorDashboard = () => {
               </div>
             )}
           </div>
-        )
-          </div>
         )}
 
         {/* Settings Tab */}
