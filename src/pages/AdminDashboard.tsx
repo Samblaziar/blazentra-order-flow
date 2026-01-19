@@ -6,7 +6,7 @@ import { OrderStatus, statusLabels } from '@/types/order';
 import { 
   LayoutDashboard, Package, Clock, CheckCircle, Truck, Settings, 
   CheckSquare, Square, ArrowRight, DollarSign, Image, Store, Users,
-  CreditCard, Tag, MapPin, Bike, MessageCircle, Activity, Archive
+  CreditCard, Tag, MapPin, Bike, MessageCircle, Activity, Archive, Shield
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -326,6 +326,10 @@ const AdminDashboard = () => {
               <Button variant="outline" size="sm" onClick={() => navigate('/admin/manage')}>
                 <Users className="w-4 h-4 mr-1" />
                 Users
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/admin/trusted')}>
+                <Shield className="w-4 h-4 mr-1" />
+                Trusted
               </Button>
             </div>
           </div>

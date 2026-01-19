@@ -27,6 +27,7 @@ import PaymentVerification from "./pages/PaymentVerification";
 import PaymentDistribution from "./pages/PaymentDistribution";
 import AdminRiderMessaging from "./pages/AdminRiderMessaging";
 import ActivityLogs from "./pages/ActivityLogs";
+import TrustedCustomers from "./pages/TrustedCustomers";
 import Cart from "./pages/Cart";
 import Wishlist from "./pages/Wishlist";
 import Auth from "./pages/Auth";
@@ -51,6 +52,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/distributions',
     '/admin/messages',
     '/admin/activity',
+    '/admin/trusted',
     '/rider',
     '/rider/register',
   ].includes(location.pathname);
@@ -91,6 +93,7 @@ const App = () => (
                 <Route path="/admin/distributions" element={<PaymentDistribution />} />
                 <Route path="/admin/messages" element={<AdminRiderMessaging />} />
                 <Route path="/admin/activity" element={<ActivityLogs />} />
+                <Route path="/admin/trusted" element={<TrustedCustomers />} />
                 <Route path="/vendor" element={<VendorDashboard />} />
                 <Route path="/vendor/register" element={<VendorRegistration />} />
                 <Route path="/vendor/analytics" element={<VendorAnalytics />} />

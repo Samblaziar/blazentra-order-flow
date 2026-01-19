@@ -80,6 +80,8 @@ const PlaceOrder = () => {
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [depositPaid, setDepositPaid] = useState(false);
   const [depositOrder, setDepositOrder] = useState<{ id: string; orderNumber: string; depositAmount: number; totalAmount: number } | null>(null);
+  const [isTrustedCustomer, setIsTrustedCustomer] = useState(false);
+  const [trustedDepositPercentage, setTrustedDepositPercentage] = useState(70);
 
   useEffect(() => {
     if (selectedCategory) {
@@ -133,8 +135,36 @@ const PlaceOrder = () => {
     setItems([{ name: '', quantity: 1, price: 0 }]);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleInputChange = async (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    
+    // Check if customer is trusted when phone is entered
+    if (name === 'phone' && value.length >= 9) {
+      const phoneClean = value.replace(/\D/g, '');
+      const { data } = await supabase
+        .from('trusted_customers')
+        .select('waive_deposit, deposit_percentage, is_trusted')
+        .eq('phone', phoneClean)
+        .eq('is_trusted', true)
+        .maybeSingle();
+      
+      if (data) {
+        setIsTrustedCustomer(true);
+        if (data.waive_deposit) {
+          setTrustedDepositPercentage(0);
+          toast.success('Trusted customer: No deposit required!', { duration: 3000 });
+        } else {
+          setTrustedDepositPercentage(data.deposit_percentage);
+          if (data.deposit_percentage < 70) {
+            toast.success(`Trusted customer: Only ${data.deposit_percentage}% deposit required!`, { duration: 3000 });
+          }
+        }
+      } else {
+        setIsTrustedCustomer(false);
+        setTrustedDepositPercentage(70);
+      }
+    }
   };
 
   const addItem = () => {
@@ -175,8 +205,9 @@ const PlaceOrder = () => {
   const totalAmount = Math.max(0, subtotal - promoDiscount);
   const validItemCount = items.filter(item => item.name && item.price > 0).length;
   
-  // 70% deposit for pay-on-delivery orders
-  const depositAmount = Math.ceil(totalAmount * 0.7);
+  // Deposit calculation based on trusted status
+  const effectiveDepositPercentage = isTrustedCustomer ? trustedDepositPercentage : 70;
+  const depositAmount = Math.ceil(totalAmount * (effectiveDepositPercentage / 100));
   const remainingAmount = totalAmount - depositAmount;
 
   const handleApplyPromo = (discount: number, code: string) => {
@@ -211,9 +242,12 @@ const PlaceOrder = () => {
     setIsSubmitting(true);
 
     try {
-      // For pay-on-delivery, require 70% deposit
+      // For pay-on-delivery, check if deposit is required based on trusted status
       const isPayOnDelivery = paymentMethod === 'delivery';
-      const initialPaymentStatus = isPayOnDelivery ? 'deposit_required' : 'pending';
+      const needsDeposit = isPayOnDelivery && effectiveDepositPercentage > 0;
+      const initialPaymentStatus = isPayOnDelivery 
+        ? (needsDeposit ? 'deposit_required' : 'pending') 
+        : 'pending';
       
       const { data: order, error } = await supabase
         .from('orders')
@@ -315,7 +349,7 @@ const PlaceOrder = () => {
         }
       }
 
-      if (isPayOnDelivery) {
+      if (isPayOnDelivery && needsDeposit) {
         // Set up deposit payment flow
         setDepositOrder({
           id: order.id,
@@ -323,6 +357,9 @@ const PlaceOrder = () => {
           depositAmount: depositAmount,
           totalAmount: order.total_amount,
         });
+      } else if (isPayOnDelivery && !needsDeposit) {
+        // Trusted customer with waived deposit - go directly to tracking
+        toast.success('Trusted customer: No deposit required! Your order is confirmed.');
       }
 
       setCreatedOrder({
