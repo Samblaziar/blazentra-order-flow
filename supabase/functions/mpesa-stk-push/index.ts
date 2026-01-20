@@ -13,12 +13,20 @@ interface STKPushRequest {
   orderNumber: string;
 }
 
-// PRODUCTION MODE - Using live M-Pesa API with Till Number 4532950
-const USE_SANDBOX = false;
-
 const SANDBOX_URL = "https://sandbox.safaricom.co.ke";
 const PRODUCTION_URL = "https://api.safaricom.co.ke";
-const BASE_URL = USE_SANDBOX ? SANDBOX_URL : PRODUCTION_URL;
+
+function getBaseUrl(): string {
+  const mpesaEnv = Deno.env.get("MPESA_ENV") || "production";
+  const isSandbox = mpesaEnv.toLowerCase() === "sandbox";
+  console.log(`M-Pesa Environment: ${mpesaEnv}, Using ${isSandbox ? 'sandbox' : 'production'} API`);
+  return isSandbox ? SANDBOX_URL : PRODUCTION_URL;
+}
+
+function isSandboxMode(): boolean {
+  const mpesaEnv = Deno.env.get("MPESA_ENV") || "production";
+  return mpesaEnv.toLowerCase() === "sandbox";
+}
 
 async function getAccessToken(): Promise<string> {
   const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
@@ -30,11 +38,12 @@ async function getAccessToken(): Promise<string> {
   }
 
   const auth = btoa(`${consumerKey}:${consumerSecret}`);
+  const baseUrl = getBaseUrl();
   
-  console.log(`Attempting to get access token from ${BASE_URL}...`);
+  console.log(`Attempting to get access token from ${baseUrl}...`);
   
   const response = await fetch(
-    `${BASE_URL}/oauth/v1/generate?grant_type=client_credentials`,
+    `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
     {
       headers: {
         Authorization: `Basic ${auth}`,
@@ -126,7 +135,7 @@ serve(async (req) => {
     
     // For sandbox testing, use test shortcode
     // For production, use actual Till Number from secrets
-    const shortCode = USE_SANDBOX ? "174379" : (Deno.env.get("MPESA_SHORTCODE") || "4532950");
+    const shortCode = isSandboxMode() ? "174379" : (Deno.env.get("MPESA_SHORTCODE") || "4532950");
     const passkey = Deno.env.get("MPESA_PASSKEY");
     
     if (!passkey) {
@@ -147,7 +156,7 @@ serve(async (req) => {
     // Transaction type depends on mode
     // Sandbox: CustomerPayBillOnline (for test shortcode)
     // Production: CustomerBuyGoodsOnline (for Till number)
-    const transactionType = USE_SANDBOX ? "CustomerPayBillOnline" : "CustomerBuyGoodsOnline";
+    const transactionType = isSandboxMode() ? "CustomerPayBillOnline" : "CustomerBuyGoodsOnline";
     
     const stkPushPayload = {
       BusinessShortCode: shortCode,
@@ -164,10 +173,11 @@ serve(async (req) => {
     };
 
     console.log("STK Push payload:", JSON.stringify(stkPushPayload, null, 2));
-    console.log(`Sending STK push to ${BASE_URL}/mpesa/stkpush/v1/processrequest`);
+    const baseUrl = getBaseUrl();
+    console.log(`Sending STK push to ${baseUrl}/mpesa/stkpush/v1/processrequest`);
 
     const stkResponse = await fetch(
-      `${BASE_URL}/mpesa/stkpush/v1/processrequest`,
+      `${baseUrl}/mpesa/stkpush/v1/processrequest`,
       {
         method: "POST",
         headers: {
