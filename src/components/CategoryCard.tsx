@@ -1,19 +1,19 @@
 import { ServiceCategory, categoryLabels } from '@/types/order';
-import { 
-  Utensils, 
-  Shirt, 
-  ShoppingCart, 
-  WashingMachine, 
-  Bike, 
-  PartyPopper, 
-  ShoppingBag,
-  Sparkles,
-  Smartphone,
-  Pill,
-  Home,
-  Dumbbell
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+// Import category images
+import fastFoodImg from '@/assets/categories/fast-food.jpg';
+import groceriesImg from '@/assets/categories/groceries.jpg';
+import clothesImg from '@/assets/categories/clothes.jpg';
+import laundryImg from '@/assets/categories/laundry.jpg';
+import deliveryImg from '@/assets/categories/delivery.jpg';
+import eventsImg from '@/assets/categories/events.jpg';
+import shoppingImg from '@/assets/categories/shopping.jpg';
+import beautyImg from '@/assets/categories/beauty.jpg';
+import electronicsImg from '@/assets/categories/electronics.jpg';
+import pharmacyImg from '@/assets/categories/pharmacy.jpg';
+import homeGardenImg from '@/assets/categories/home-garden.jpg';
+import sportsImg from '@/assets/categories/sports.jpg';
 
 interface CategoryCardProps {
   category: ServiceCategory;
@@ -21,65 +21,65 @@ interface CategoryCardProps {
   selected?: boolean;
 }
 
-const categoryIcons: Record<ServiceCategory, React.ElementType> = {
-  'fast-food': Utensils,
-  'clothes': Shirt,
-  'groceries': ShoppingCart,
-  'laundry': WashingMachine,
-  'delivery': Bike,
-  'events': PartyPopper,
-  'shopping': ShoppingBag,
-  'beauty': Sparkles,
-  'electronics': Smartphone,
-  'pharmacy': Pill,
-  'home-garden': Home,
-  'sports': Dumbbell,
-};
-
-const categoryColors: Record<ServiceCategory, string> = {
-  'fast-food': 'from-orange-400 to-red-500',
-  'clothes': 'from-violet-400 to-purple-500',
-  'groceries': 'from-emerald-400 to-green-500',
-  'laundry': 'from-sky-400 to-blue-500',
-  'delivery': 'from-amber-400 to-orange-500',
-  'events': 'from-pink-400 to-rose-500',
-  'shopping': 'from-teal-400 to-cyan-500',
-  'beauty': 'from-pink-400 to-fuchsia-500',
-  'electronics': 'from-slate-400 to-gray-600',
-  'pharmacy': 'from-red-400 to-rose-500',
-  'home-garden': 'from-lime-400 to-green-500',
-  'sports': 'from-blue-400 to-indigo-500',
+const categoryImages: Record<ServiceCategory, string> = {
+  'fast-food': fastFoodImg,
+  'clothes': clothesImg,
+  'groceries': groceriesImg,
+  'laundry': laundryImg,
+  'delivery': deliveryImg,
+  'events': eventsImg,
+  'shopping': shoppingImg,
+  'beauty': beautyImg,
+  'electronics': electronicsImg,
+  'pharmacy': pharmacyImg,
+  'home-garden': homeGardenImg,
+  'sports': sportsImg,
 };
 
 export function CategoryCard({ category, onClick, selected }: CategoryCardProps) {
-  const Icon = categoryIcons[category];
-
   return (
     <button
       onClick={onClick}
       className={cn(
-        'flex flex-col items-center p-6 rounded-2xl transition-all duration-300 group',
+        'relative flex flex-col items-center justify-end p-4 rounded-2xl transition-all duration-300 group overflow-hidden h-40',
         selected 
-          ? 'gradient-accent text-white shadow-lg glow-green scale-105' 
-          : 'bg-card hover:bg-secondary shadow-elevated hover:shadow-elevated-lg hover:scale-105'
+          ? 'ring-4 ring-accent shadow-lg glow-green scale-105' 
+          : 'shadow-elevated hover:shadow-elevated-lg hover:scale-105'
       )}
     >
-      <div
-        className={cn(
-          'w-16 h-16 rounded-2xl flex items-center justify-center mb-3 transition-all',
-          selected 
-            ? 'bg-white/20' 
-            : `bg-gradient-to-br ${categoryColors[category]}`
-        )}
-      >
-        <Icon className="w-8 h-8 text-white" />
+      {/* Background Image */}
+      <img
+        src={categoryImages[category]}
+        alt={categoryLabels[category]}
+        className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+      />
+      
+      {/* Gradient Overlay */}
+      <div className={cn(
+        "absolute inset-0 transition-opacity",
+        selected 
+          ? "bg-gradient-to-t from-accent/90 via-accent/50 to-transparent" 
+          : "bg-gradient-to-t from-black/80 via-black/40 to-transparent"
+      )} />
+      
+      {/* Content */}
+      <div className="relative z-10 text-center">
+        <span className={cn(
+          'font-bold text-sm md:text-base drop-shadow-lg',
+          'text-white'
+        )}>
+          {categoryLabels[category]}
+        </span>
       </div>
-      <span className={cn(
-        'font-semibold text-sm',
-        selected ? 'text-white' : 'text-foreground'
-      )}>
-        {categoryLabels[category]}
-      </span>
+      
+      {/* Selected indicator */}
+      {selected && (
+        <div className="absolute top-2 right-2 w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-lg">
+          <svg className="w-4 h-4 text-accent" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+          </svg>
+        </div>
+      )}
     </button>
   );
 }
