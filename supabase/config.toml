@@ -1,7 +1,7 @@
 project_id = "wsmoqnritdtyvxjuuwpn"
 
 [functions.send-sms]
-verify_jwt = true
+verify_jwt = false
 
 [functions.mpesa-stk-push]
 verify_jwt = false

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -441,7 +441,7 @@ const ProductCard = ({
   featured?: boolean;
 }) => {
   return (
-    <div className={`bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all group ${featured ? 'ring-2 ring-accent/20' : ''}`}>
+    <Link to={`/product/${product.id}`} className={`bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all group ${featured ? 'ring-2 ring-accent/20' : ''}`}>
       {/* Product Image */}
       <div className="aspect-square relative bg-secondary overflow-hidden">
         {product.image_url ? (
@@ -508,7 +508,7 @@ const ProductCard = ({
           </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 
@@ -527,7 +527,7 @@ const ProductListItem = ({
   isWishlisted: boolean;
 }) => {
   return (
-    <div className="bg-card rounded-xl p-4 shadow-sm flex gap-4 hover:shadow-md transition-all">
+    <Link to={`/product/${product.id}`} className="bg-card rounded-xl p-4 shadow-sm flex gap-4 hover:shadow-md transition-all">
       <div className="w-28 h-28 rounded-lg overflow-hidden bg-secondary flex-shrink-0 relative">
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
@@ -579,7 +579,7 @@ const ProductListItem = ({
           </Button>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 
