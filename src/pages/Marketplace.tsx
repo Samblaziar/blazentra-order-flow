@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -261,39 +261,39 @@ const Marketplace = () => {
           <section className="mb-10">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <Flame className="w-6 h-6 text-orange-500" />
-                <h2 className="text-2xl font-bold">Hot Deals</h2>
+                <Flame className="w-6 h-6 text-accent" />
+                <h2 className="text-2xl font-bold">Hot Picks</h2>
               </div>
             </div>
             
-            <div className="bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-2xl p-6">
+            <div className="bg-accent/5 border border-accent/15 rounded-3xl p-6">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 {hotDeals.map((product) => (
-                  <div 
+                  <Link
                     key={product.id}
-                    className="bg-card rounded-xl p-3 shadow-sm hover:shadow-md transition-all cursor-pointer group"
-                    onClick={() => handleAddToCart(product)}
+                    to={`/product/${product.id}`}
+                    className="bg-card border border-border rounded-2xl p-3 hover:shadow-lg hover:border-accent/40 transition-all cursor-pointer group"
                   >
-                    <div className="aspect-square rounded-lg overflow-hidden bg-secondary mb-2 relative">
+                    <div className="aspect-square rounded-xl overflow-hidden bg-secondary mb-2 relative">
                       {product.image_url ? (
                         <img 
                           src={product.image_url} 
                           alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <Package className="w-8 h-8 text-muted-foreground" />
                         </div>
                       )}
-                      <Badge className="absolute top-2 left-2 bg-red-500 text-white text-xs">
-                        <Percent className="w-3 h-3 mr-0.5" />
+                      <Badge className="absolute top-1.5 left-1.5 bg-destructive text-white text-[10px] border-0">
+                        <Percent className="w-2.5 h-2.5 mr-0.5" />
                         Deal
                       </Badge>
                     </div>
-                    <p className="font-medium text-sm line-clamp-1">{product.name}</p>
-                    <p className="font-bold text-accent">Ksh {product.price.toLocaleString()}</p>
-                  </div>
+                    <p className="font-semibold text-xs line-clamp-2 mb-1 group-hover:text-accent transition-colors">{product.name}</p>
+                    <p className="font-extrabold text-accent text-sm">Ksh {product.price.toLocaleString()}</p>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -441,14 +441,17 @@ const ProductCard = ({
   featured?: boolean;
 }) => {
   return (
-    <Link to={`/product/${product.id}`} className={`bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all group ${featured ? 'ring-2 ring-accent/20' : ''}`}>
+    <Link
+      to={`/product/${product.id}`}
+      className={`group relative bg-card border border-border rounded-2xl overflow-hidden hover:shadow-2xl hover:border-accent/40 hover:-translate-y-1 transition-all duration-300 flex flex-col ${featured ? 'ring-2 ring-accent/30 shadow-lg' : 'shadow-sm'}`}
+    >
       {/* Product Image */}
       <div className="aspect-square relative bg-secondary overflow-hidden">
         {product.image_url ? (
           <img 
             src={product.image_url} 
             alt={product.name} 
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
@@ -457,55 +460,67 @@ const ProductCard = ({
         )}
         
         {!product.is_available && (
-          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+          <div className="absolute inset-0 bg-background/75 flex items-center justify-center">
             <Badge variant="destructive">Out of Stock</Badge>
           </div>
         )}
-        
+
+        {/* Featured badge */}
+        {featured && (
+          <Badge className="absolute top-2 left-2 bg-accent text-white border-0 text-[10px] font-bold shadow-lg">
+            Featured
+          </Badge>
+        )}
+
         {/* Wishlist Button */}
         <button 
           onClick={(e) => { e.stopPropagation(); onToggleWishlist(product); }}
-          className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-all"
+          className="absolute top-2 right-2 w-8 h-8 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow-md hover:bg-background transition-all z-10"
         >
-          <Heart className={`w-4 h-4 ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
+          <Heart className={`w-4 h-4 transition-colors ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`} />
         </button>
         
-        {/* Quick Add Button */}
-        <button 
-          onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
-          className="absolute bottom-2 right-2 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity text-white hover:bg-accent/90"
-        >
-          <ShoppingCart className="w-5 h-5" />
-        </button>
+        {/* Quick Add Bar — slides up on hover */}
+        <div className="absolute bottom-0 left-0 right-0 p-2 translate-y-full group-hover:translate-y-0 transition-transform duration-300 z-10">
+          <button 
+            onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
+            className="w-full py-2 bg-accent text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-accent/90 shadow-lg"
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Quick Add to Cart
+          </button>
+        </div>
       </div>
 
       {/* Product Info */}
-      <div className="p-3">
-        <div className="mb-1">
-          <h3 className="font-semibold text-sm line-clamp-2 group-hover:text-accent transition-colors">
-            {product.name}
-          </h3>
-        </div>
-        
+      <div className="p-3 flex-1 flex flex-col">
         {product.vendor && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
-            <Store className="w-3 h-3" />
-            {product.vendor.business_name}
+          <p className="text-[10px] text-muted-foreground flex items-center gap-1 mb-1 font-semibold uppercase tracking-wide">
+            <Store className="w-2.5 h-2.5 flex-shrink-0" />
+            <span className="truncate">{product.vendor.business_name}</span>
           </p>
         )}
 
-        {rating && (
-          <div className="flex items-center gap-1 mb-2">
-            <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-            <span className="text-xs font-medium">{rating.average.toFixed(1)}</span>
-            <span className="text-xs text-muted-foreground">({rating.count})</span>
-          </div>
-        )}
+        <h3 className="font-bold text-sm line-clamp-2 group-hover:text-accent transition-colors mb-auto">
+          {product.name}
+        </h3>
 
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-lg text-accent">
-            Ksh {product.price.toLocaleString()}
-          </span>
+        <div className="mt-2 flex items-end justify-between gap-1">
+          <div>
+            {rating && (
+              <div className="flex items-center gap-0.5 mb-1">
+                <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                <span className="text-xs font-bold">{rating.average.toFixed(1)}</span>
+                <span className="text-[10px] text-muted-foreground">({rating.count})</span>
+              </div>
+            )}
+            <span className="font-extrabold text-base text-accent leading-none">
+              Ksh {product.price.toLocaleString()}
+            </span>
+          </div>
+          <div className="w-8 h-8 bg-accent/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <Package className="w-4 h-4 text-accent" />
+          </div>
         </div>
       </div>
     </Link>
@@ -527,55 +542,56 @@ const ProductListItem = ({
   isWishlisted: boolean;
 }) => {
   return (
-    <Link to={`/product/${product.id}`} className="bg-card rounded-xl p-4 shadow-sm flex gap-4 hover:shadow-md transition-all">
-      <div className="w-28 h-28 rounded-lg overflow-hidden bg-secondary flex-shrink-0 relative">
+    <Link to={`/product/${product.id}`} className="group bg-card border border-border rounded-2xl p-4 flex gap-4 hover:shadow-lg hover:border-accent/40 transition-all">
+      <div className="w-28 h-28 rounded-2xl overflow-hidden bg-secondary flex-shrink-0 relative">
         {product.image_url ? (
-          <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+          <img src={product.image_url} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Package className="w-10 h-10 text-muted-foreground" />
+            <Package className="w-10 h-10 text-muted-foreground/30" />
           </div>
         )}
         <button 
-          onClick={() => onToggleWishlist(product)}
-          className="absolute top-1 right-1 w-6 h-6 bg-white/90 rounded-full flex items-center justify-center"
+          onClick={(e) => { e.preventDefault(); onToggleWishlist(product); }}
+          className="absolute top-1 right-1 w-6 h-6 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm"
         >
-          <Heart className={`w-3 h-3 ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
+          <Heart className={`w-3 h-3 ${isWishlisted ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`} />
         </button>
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-semibold line-clamp-1">{product.name}</h3>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <div className="min-w-0">
+            <h3 className="font-bold line-clamp-2 group-hover:text-accent transition-colors">{product.name}</h3>
             {product.vendor && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1">
-                <Store className="w-3 h-3" />
+              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                <Store className="w-2.5 h-2.5 flex-shrink-0" />
                 {product.vendor.business_name}
               </p>
             )}
           </div>
-          <Badge variant={product.is_available ? "default" : "destructive"} className="flex-shrink-0">
+          <Badge variant={product.is_available ? "default" : "destructive"} className="flex-shrink-0 text-xs">
             {product.is_available ? 'In Stock' : 'Out'}
           </Badge>
         </div>
         
         {product.description && (
-          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{product.description}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{product.description}</p>
         )}
         
-        <div className="flex items-center justify-between mt-3">
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-xl text-accent">Ksh {product.price.toLocaleString()}</span>
+        <div className="flex items-center justify-between mt-auto">
+          <div>
             {rating && (
-              <div className="flex items-center gap-1">
-                <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                <span className="text-sm">{rating.average.toFixed(1)} ({rating.count})</span>
+              <div className="flex items-center gap-1 mb-0.5">
+                <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                <span className="text-xs font-bold">{rating.average.toFixed(1)}</span>
+                <span className="text-xs text-muted-foreground">({rating.count})</span>
               </div>
             )}
+            <span className="font-extrabold text-lg text-accent">Ksh {product.price.toLocaleString()}</span>
           </div>
-          <Button onClick={() => onAddToCart(product)} disabled={!product.is_available}>
-            <ShoppingCart className="w-4 h-4 mr-2" />
-            Add to Cart
+          <Button size="sm" onClick={(e) => { e.preventDefault(); onAddToCart(product); }} disabled={!product.is_available} className="bg-accent hover:bg-accent/90 text-white rounded-xl gap-1.5">
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Add
           </Button>
         </div>
       </div>
