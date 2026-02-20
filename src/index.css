@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,44 +6,48 @@
 
 @layer base {
   :root {
-    /* BLAZENTRA Brand Colors - Navy Blue & Green */
-    --background: 215 40% 97%;
-    --foreground: 215 50% 10%;
+    /* BLAZENTRA Brand — Deep Navy & Electric Green */
+    --background: 220 25% 97%;
+    --foreground: 220 45% 8%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 50% 10%;
+    --card-foreground: 220 45% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 50% 10%;
+    --popover-foreground: 220 45% 8%;
 
-    /* Navy Blue Primary */
-    --primary: 215 60% 22%;
+    /* Navy Primary */
+    --primary: 220 55% 18%;
     --primary-foreground: 0 0% 100%;
 
-    /* Slate Blue Secondary */
-    --secondary: 210 30% 92%;
-    --secondary-foreground: 215 50% 20%;
+    /* Cool Grey Secondary */
+    --secondary: 215 20% 93%;
+    --secondary-foreground: 220 40% 20%;
 
-    --muted: 210 25% 93%;
-    --muted-foreground: 215 20% 45%;
+    --muted: 215 18% 94%;
+    --muted-foreground: 220 15% 46%;
 
-    /* Bright Green Accent - from the glowing orb */
-    --accent: 130 70% 45%;
+    /* Electric Green Accent */
+    --accent: 145 72% 42%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 75% 55%;
+    /* Warm Gold for trust / premium */
+    --gold: 42 92% 56%;
+    --gold-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
     /* Status Colors */
     --status-pending: 45 95% 50%;
     --status-preparing: 30 85% 50%;
-    --status-ready: 130 70% 45%;
+    --status-ready: 145 72% 42%;
     --status-onway: 210 75% 55%;
-    --status-delivered: 145 65% 42%;
+    --status-delivered: 150 60% 38%;
 
-    --border: 210 25% 88%;
-    --input: 210 25% 88%;
-    --ring: 130 70% 45%;
+    --border: 215 20% 89%;
+    --input: 215 20% 89%;
+    --ring: 145 72% 42%;
 
     --radius: 1rem;
 
@@ -54,43 +58,47 @@
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 130 70% 45%;
+    --sidebar-ring: 145 72% 42%;
 
     /* Shadows */
-    --shadow-sm: 0 2px 8px -2px hsl(215 50% 10% / 0.08);
-    --shadow-md: 0 8px 24px -4px hsl(215 50% 10% / 0.12);
-    --shadow-lg: 0 16px 48px -8px hsl(215 50% 10% / 0.15);
-    --shadow-glow: 0 0 40px hsl(130 70% 45% / 0.3);
+    --shadow-sm: 0 2px 8px -2px hsl(220 45% 8% / 0.06);
+    --shadow-md: 0 8px 24px -4px hsl(220 45% 8% / 0.1);
+    --shadow-lg: 0 20px 50px -10px hsl(220 45% 8% / 0.15);
+    --shadow-glow: 0 0 40px hsl(145 72% 42% / 0.3);
+    --shadow-gold: 0 0 30px hsl(42 92% 56% / 0.25);
   }
 
   .dark {
-    --background: 215 50% 8%;
-    --foreground: 210 30% 95%;
+    --background: 220 40% 7%;
+    --foreground: 215 25% 95%;
 
-    --card: 215 45% 12%;
-    --card-foreground: 210 30% 95%;
+    --card: 220 38% 11%;
+    --card-foreground: 215 25% 95%;
 
-    --popover: 215 45% 12%;
-    --popover-foreground: 210 30% 95%;
+    --popover: 220 38% 11%;
+    --popover-foreground: 215 25% 95%;
 
-    --primary: 210 50% 55%;
+    --primary: 215 50% 55%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 215 40% 18%;
-    --secondary-foreground: 210 30% 90%;
+    --secondary: 220 35% 16%;
+    --secondary-foreground: 215 25% 90%;
 
-    --muted: 215 40% 18%;
-    --muted-foreground: 210 20% 60%;
+    --muted: 220 35% 16%;
+    --muted-foreground: 215 18% 58%;
 
-    --accent: 130 70% 45%;
+    --accent: 145 72% 42%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 65% 50%;
+    --gold: 42 92% 56%;
+    --gold-foreground: 0 0% 100%;
+
+    --destructive: 0 62% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 40% 20%;
-    --input: 215 40% 20%;
-    --ring: 130 70% 45%;
+    --border: 220 35% 18%;
+    --input: 220 35% 18%;
+    --ring: 145 72% 42%;
   }
 }
 
@@ -106,73 +114,141 @@
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold tracking-tight;
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 }
 
 @layer components {
-  /* Navy to Blue Gradient - Primary Brand */
+  /* ── BLAZENTRA Gradient System ── */
   .gradient-hero {
-    background: linear-gradient(135deg, hsl(215 60% 18%) 0%, hsl(210 55% 28%) 50%, hsl(205 50% 38%) 100%);
+    background: linear-gradient(
+      145deg,
+      hsl(220 55% 12%) 0%,
+      hsl(215 50% 18%) 35%,
+      hsl(200 45% 25%) 65%,
+      hsl(180 40% 22%) 100%
+    );
   }
 
-  /* Green Glow Gradient - Accent */
   .gradient-accent {
-    background: linear-gradient(135deg, hsl(130 70% 40%) 0%, hsl(145 65% 50%) 100%);
+    background: linear-gradient(135deg, hsl(145 72% 38%) 0%, hsl(160 68% 48%) 100%);
   }
 
+  .gradient-gold {
+    background: linear-gradient(135deg, hsl(42 92% 50%) 0%, hsl(38 88% 58%) 100%);
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, hsl(145 72% 45%), hsl(160 68% 55%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .gradient-text-gold {
+    background: linear-gradient(135deg, hsl(42 92% 56%), hsl(38 88% 65%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Status gradients */
   .gradient-status-pending {
     background: linear-gradient(135deg, hsl(45 95% 50%) 0%, hsl(40 90% 55%) 100%);
   }
-
   .gradient-status-preparing {
     background: linear-gradient(135deg, hsl(30 85% 50%) 0%, hsl(25 80% 55%) 100%);
   }
-
   .gradient-status-ready {
-    background: linear-gradient(135deg, hsl(130 70% 45%) 0%, hsl(140 65% 50%) 100%);
+    background: linear-gradient(135deg, hsl(145 72% 42%) 0%, hsl(155 65% 48%) 100%);
   }
-
   .gradient-status-onway {
     background: linear-gradient(135deg, hsl(210 75% 55%) 0%, hsl(200 70% 50%) 100%);
   }
-
   .gradient-status-delivered {
-    background: linear-gradient(135deg, hsl(145 65% 42%) 0%, hsl(155 60% 38%) 100%);
+    background: linear-gradient(135deg, hsl(150 60% 38%) 0%, hsl(160 55% 34%) 100%);
   }
 
+  /* ── Cards & Elevation ── */
   .card-elevated {
     box-shadow: var(--shadow-md);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
-
   .card-elevated:hover {
     box-shadow: var(--shadow-lg);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
 
+  .card-glass {
+    background: hsl(var(--card) / 0.6);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid hsl(var(--border) / 0.5);
+  }
+
+  /* ── Pills & Badges ── */
   .status-pill {
     @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold text-white;
   }
 
+  .trust-badge {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold;
+    background: hsl(var(--accent) / 0.12);
+    color: hsl(var(--accent));
+    border: 1px solid hsl(var(--accent) / 0.2);
+  }
+
+  /* ── Animations ── */
   .animate-float {
     animation: float 6s ease-in-out infinite;
   }
-
+  .animate-float-delayed {
+    animation: float 6s ease-in-out infinite;
+    animation-delay: -3s;
+  }
   .animate-pulse-soft {
     animation: pulse-soft 2s ease-in-out infinite;
   }
+  .animate-shimmer {
+    animation: shimmer 2.5s linear infinite;
+    background-size: 200% 100%;
+  }
+  .animate-slide-up {
+    animation: slide-up 0.6s ease-out both;
+  }
 
   .glow-green {
-    box-shadow: 0 0 20px hsl(130 70% 45% / 0.4), 0 0 40px hsl(130 70% 45% / 0.2);
+    box-shadow: 0 0 20px hsl(145 72% 42% / 0.4), 0 0 50px hsl(145 72% 42% / 0.15);
+  }
+  .glow-gold {
+    box-shadow: 0 0 20px hsl(42 92% 56% / 0.4), 0 0 50px hsl(42 92% 56% / 0.15);
+  }
+
+  /* ── Scrollbar ── */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
 }
 
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+  50% { transform: translateY(-12px); }
 }
 
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  50% { opacity: 0.65; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
 }
