@@ -9,7 +9,7 @@ import { categoryLabels, ServiceCategory } from '@/types/order';
 import {
   ArrowLeft, Star, ShoppingCart, Heart, Store, Package,
   Plus, Minus, Share2, MessageSquare, CheckCircle,
-  MapPin, Truck, Shield, ChevronLeft, ChevronRight, X, ZoomIn
+  MapPin, Truck, Shield, ChevronLeft, ChevronRight, X, ZoomIn, Headphones
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -234,16 +234,18 @@ const ProductDetail = () => {
               </Badge>
             </div>
 
-            {/* Delivery promise strip */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* Delivery promise strip — BLAZENTRA differentiator */}
+            <div className="grid grid-cols-4 gap-2">
               {[
-                { icon: Truck, label: 'Fast Delivery' },
-                { icon: Shield, label: 'Quality Assured' },
-                { icon: CheckCircle, label: 'Vendor Verified' },
-              ].map(({ icon: Icon, label }) => (
-                <div key={label} className="flex flex-col items-center gap-1.5 bg-secondary/60 rounded-2xl py-3 text-center">
+                { icon: Truck, label: 'Fast Delivery', sub: '~30min' },
+                { icon: Shield, label: 'Quality Protected', sub: 'Insulated bags' },
+                { icon: CheckCircle, label: 'Verified Rider', sub: 'Background checked' },
+                { icon: Headphones, label: 'Human Support', sub: 'Real people' },
+              ].map(({ icon: Icon, label, sub }) => (
+                <div key={label} className="flex flex-col items-center gap-1 bg-secondary/50 border border-border/50 rounded-2xl py-3 px-2 text-center hover:border-accent/30 transition-colors">
                   <Icon className="w-4 h-4 text-accent" />
-                  <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                  <span className="text-[10px] font-bold text-foreground leading-tight">{label}</span>
+                  <span className="text-[9px] text-muted-foreground">{sub}</span>
                 </div>
               ))}
             </div>

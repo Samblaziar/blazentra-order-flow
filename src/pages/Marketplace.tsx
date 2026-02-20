@@ -10,7 +10,7 @@ import { categoryLabels, categoryIcons, ServiceCategory } from '@/types/order';
 import { 
   Search, Star, ShoppingCart, Store, Package, 
   Grid3X3, List, Heart, MessageSquare,
-  Flame, TrendingUp, Percent, ChevronRight
+  Flame, TrendingUp, Percent, ChevronRight, Headphones
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -154,21 +154,23 @@ const Marketplace = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Banner */}
-      <div className="relative bg-gradient-to-r from-primary via-primary/90 to-accent overflow-hidden">
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 gradient-hero" />
         <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute top-0 right-0 w-96 h-96 bg-accent/30 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-accent/25 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-gold/10 rounded-full blur-[80px]" />
         
-        <div className="container mx-auto px-4 py-12 relative">
+        <div className="container mx-auto px-4 py-14 relative">
           <div className="max-w-2xl">
-            <Badge className="bg-white/20 text-white mb-4 hover:bg-white/30">
-              <Flame className="w-3 h-3 mr-1" />
+            <div className="inline-flex items-center gap-2 trust-badge mb-4 backdrop-blur-sm">
+              <Flame className="w-3 h-3" />
               Hot Deals Available!
-            </Badge>
-            <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4">
+            </div>
+            <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 font-display">
               Shop Everything You Need
             </h1>
-            <p className="text-white/80 text-lg mb-6">
-              From local vendors to your doorstep. Fast delivery across Nairobi.
+            <p className="text-white/70 text-lg mb-6">
+              From local vendors to your doorstep. <strong className="text-white/95">Transparent pricing</strong>, verified riders, fast delivery.
             </p>
             
             {/* Search Bar */}
@@ -178,7 +180,7 @@ const Marketplace = () => {
                 placeholder="Search for products, vendors..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-12 h-14 text-lg bg-white border-0 shadow-lg"
+                className="pl-12 h-14 text-lg bg-white border-0 shadow-lg rounded-2xl"
               />
             </div>
           </div>
@@ -186,15 +188,15 @@ const Marketplace = () => {
           {/* Cart & Wishlist Floating Buttons */}
           <div className="absolute top-4 right-4 flex gap-2">
             <Link to="/wishlist">
-              <Button variant="secondary" size="icon" className="relative">
+              <Button variant="secondary" size="icon" className="relative rounded-xl">
                 <Heart className="w-5 h-5" />
               </Button>
             </Link>
             <Link to="/cart">
-              <Button variant="secondary" size="icon" className="relative">
+              <Button variant="secondary" size="icon" className="relative rounded-xl">
                 <ShoppingCart className="w-5 h-5" />
                 {getItemCount() > 0 && (
-                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-accent text-white text-xs rounded-full flex items-center justify-center">
+                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-accent text-white text-xs rounded-full flex items-center justify-center font-bold">
                     {getItemCount()}
                   </span>
                 )}
