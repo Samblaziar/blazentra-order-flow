@@ -33,6 +33,10 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import ProductDetail from "./pages/ProductDetail";
 import HomeServices from "./pages/HomeServices";
+import HomeServiceRequest from "./pages/HomeServiceRequest";
+import HomeServiceMyJobs from "./pages/HomeServiceMyJobs";
+import HomeWorkerRegister from "./pages/HomeWorkerRegister";
+import HomeWorkerDashboard from "./pages/HomeWorkerDashboard";
 
 const queryClient = new QueryClient();
 
@@ -80,6 +84,10 @@ const App = () => (
                 <Route path="/track" element={<TrackOrder />} />
                 <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/home-services" element={<HomeServices />} />
+                <Route path="/home-services/request" element={<HomeServiceRequest />} />
+                <Route path="/home-services/my-jobs" element={<HomeServiceMyJobs />} />
+                <Route path="/home-services/worker/register" element={<HomeWorkerRegister />} />
+                <Route path="/home-services/worker/dashboard" element={<HomeWorkerDashboard />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/wishlist" element={<Wishlist />} />
