@@ -83,7 +83,7 @@ const Index = () => {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16 animate-slide-up" style={{ animationDelay: '0.4s' }}>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8 animate-slide-up" style={{ animationDelay: '0.4s' }}>
               <Link to="/marketplace">
                 <Button size="lg" className="h-14 px-10 text-base font-extrabold bg-accent hover:bg-accent/90 text-white shadow-2xl shadow-accent/30 gap-3 w-full sm:w-auto rounded-2xl">
                   Shop the Marketplace
@@ -97,6 +97,13 @@ const Index = () => {
                 </Button>
               </Link>
             </div>
+
+            {/* Home Services teaser */}
+            <Link to="/home-services" className="inline-flex items-center gap-2 text-gold hover:text-gold/80 font-bold text-sm mb-12 group animate-slide-up" style={{ animationDelay: '0.45s' }}>
+              <Sparkles className="w-4 h-4" />
+              NEW: Book home cleaning, laundry & more
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
 
             {/* Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-slide-up" style={{ animationDelay: '0.5s' }}>
