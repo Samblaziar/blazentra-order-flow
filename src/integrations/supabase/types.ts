@@ -375,6 +375,287 @@ export type Database = {
           },
         ]
       }
+      home_service_payments: {
+        Row: {
+          amount: number
+          checkout_request_id: string | null
+          created_at: string
+          id: string
+          merchant_request_id: string | null
+          phone_number: string
+          platform_commission: number
+          request_id: string
+          result_code: string | null
+          result_desc: string | null
+          status: string
+          transaction_code: string | null
+          updated_at: string
+          worker_id: string | null
+          worker_paid: boolean | null
+          worker_paid_at: string | null
+          worker_payout: number
+        }
+        Insert: {
+          amount: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          phone_number: string
+          platform_commission?: number
+          request_id: string
+          result_code?: string | null
+          result_desc?: string | null
+          status?: string
+          transaction_code?: string | null
+          updated_at?: string
+          worker_id?: string | null
+          worker_paid?: boolean | null
+          worker_paid_at?: string | null
+          worker_payout?: number
+        }
+        Update: {
+          amount?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          phone_number?: string
+          platform_commission?: number
+          request_id?: string
+          result_code?: string | null
+          result_desc?: string | null
+          status?: string
+          transaction_code?: string | null
+          updated_at?: string
+          worker_id?: string | null
+          worker_paid?: boolean | null
+          worker_paid_at?: string | null
+          worker_payout?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_service_payments_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "home_service_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_service_payments_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "home_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_service_requests: {
+        Row: {
+          accepted_at: string | null
+          budget: number | null
+          cancelled_at: string | null
+          client_name: string
+          client_phone: string
+          client_user_id: string | null
+          completed_at: string | null
+          created_at: string
+          description: string | null
+          final_amount: number | null
+          id: string
+          location: string
+          mpesa_transaction_code: string | null
+          notes: string | null
+          payment_method: string
+          payment_status: string
+          request_number: string
+          scheduled_date: string
+          scheduled_time: string | null
+          service_type: string
+          started_at: string | null
+          status: string
+          updated_at: string
+          worker_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          budget?: number | null
+          cancelled_at?: string | null
+          client_name: string
+          client_phone: string
+          client_user_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          final_amount?: number | null
+          id?: string
+          location: string
+          mpesa_transaction_code?: string | null
+          notes?: string | null
+          payment_method?: string
+          payment_status?: string
+          request_number?: string
+          scheduled_date: string
+          scheduled_time?: string | null
+          service_type: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          worker_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          budget?: number | null
+          cancelled_at?: string | null
+          client_name?: string
+          client_phone?: string
+          client_user_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          final_amount?: number | null
+          id?: string
+          location?: string
+          mpesa_transaction_code?: string | null
+          notes?: string | null
+          payment_method?: string
+          payment_status?: string
+          request_number?: string
+          scheduled_date?: string
+          scheduled_time?: string | null
+          service_type?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_service_requests_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "home_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_service_reviews: {
+        Row: {
+          client_name: string | null
+          client_phone: string
+          created_at: string
+          id: string
+          is_approved: boolean | null
+          rating: number
+          request_id: string | null
+          review_text: string | null
+          worker_id: string
+        }
+        Insert: {
+          client_name?: string | null
+          client_phone: string
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          rating: number
+          request_id?: string | null
+          review_text?: string | null
+          worker_id: string
+        }
+        Update: {
+          client_name?: string | null
+          client_phone?: string
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          rating?: number
+          request_id?: string | null
+          review_text?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_service_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "home_service_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_service_reviews_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "home_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_workers: {
+        Row: {
+          approval_status: string
+          availability: string
+          avatar_url: string | null
+          average_rating: number
+          bio: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          id_number: string | null
+          is_active: boolean
+          is_verified: boolean
+          location: string
+          phone: string
+          skills: string[]
+          total_earnings: number
+          total_jobs: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          approval_status?: string
+          availability?: string
+          avatar_url?: string | null
+          average_rating?: number
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          id_number?: string | null
+          is_active?: boolean
+          is_verified?: boolean
+          location: string
+          phone: string
+          skills?: string[]
+          total_earnings?: number
+          total_jobs?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          approval_status?: string
+          availability?: string
+          avatar_url?: string | null
+          average_rating?: number
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          id_number?: string | null
+          is_active?: boolean
+          is_verified?: boolean
+          location?: string
+          phone?: string
+          skills?: string[]
+          total_earnings?: number
+          total_jobs?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           created_at: string
@@ -1031,7 +1312,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "vendor" | "user"
+      app_role: "admin" | "vendor" | "user" | "home_worker"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1159,7 +1440,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "vendor", "user"],
+      app_role: ["admin", "vendor", "user", "home_worker"],
     },
   },
 } as const
