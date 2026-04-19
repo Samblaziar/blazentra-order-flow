@@ -32,6 +32,7 @@ import Wishlist from "./pages/Wishlist";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import ProductDetail from "./pages/ProductDetail";
+import HomeServices from "./pages/HomeServices";
 
 const queryClient = new QueryClient();
 
@@ -78,6 +79,7 @@ const App = () => (
                 <Route path="/order" element={<PlaceOrder />} />
                 <Route path="/track" element={<TrackOrder />} />
                 <Route path="/marketplace" element={<Marketplace />} />
+                <Route path="/home-services" element={<HomeServices />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/wishlist" element={<Wishlist />} />
