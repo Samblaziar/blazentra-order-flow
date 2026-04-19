@@ -750,6 +750,183 @@ export type Database = {
           },
         ]
       }
+      notification_config: {
+        Row: {
+          id: string
+          interval_minutes: number
+          is_enabled: boolean | null
+          max_attempts: number
+          reminder_type: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          interval_minutes?: number
+          is_enabled?: boolean | null
+          max_attempts?: number
+          reminder_type: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          interval_minutes?: number
+          is_enabled?: boolean | null
+          max_attempts?: number
+          reminder_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notification_reminders: {
+        Row: {
+          attempts_made: number | null
+          created_at: string
+          id: string
+          interval_minutes: number
+          max_attempts: number
+          recipient_role: string
+          recipient_user_id: string | null
+          related_order_id: string | null
+          related_request_id: string | null
+          reminder_type: string
+          scheduled_for: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts_made?: number | null
+          created_at?: string
+          id?: string
+          interval_minutes?: number
+          max_attempts?: number
+          recipient_role: string
+          recipient_user_id?: string | null
+          related_order_id?: string | null
+          related_request_id?: string | null
+          reminder_type: string
+          scheduled_for: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts_made?: number | null
+          created_at?: string
+          id?: string
+          interval_minutes?: number
+          max_attempts?: number
+          recipient_role?: string
+          recipient_user_id?: string | null
+          related_order_id?: string | null
+          related_request_id?: string | null
+          reminder_type?: string
+          scheduled_for?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notification_settings: {
+        Row: {
+          id: string
+          in_app_enabled: boolean | null
+          muted_until: string | null
+          push_enabled: boolean | null
+          sms_enabled: boolean | null
+          sound_priority: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          in_app_enabled?: boolean | null
+          muted_until?: string | null
+          push_enabled?: boolean | null
+          sms_enabled?: boolean | null
+          sound_priority?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          in_app_enabled?: boolean | null
+          muted_until?: string | null
+          push_enabled?: boolean | null
+          sms_enabled?: boolean | null
+          sound_priority?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          category: string
+          channels_attempted: string[] | null
+          created_at: string
+          deep_link: string | null
+          error_message: string | null
+          event_type: string
+          id: string
+          is_read: boolean | null
+          priority: string
+          push_status: string | null
+          read_at: string | null
+          recipient_phone: string | null
+          recipient_role: string
+          recipient_user_id: string | null
+          related_order_id: string | null
+          related_request_id: string | null
+          sms_fallback_used: boolean | null
+          sms_status: string | null
+          title: string
+        }
+        Insert: {
+          body: string
+          category?: string
+          channels_attempted?: string[] | null
+          created_at?: string
+          deep_link?: string | null
+          error_message?: string | null
+          event_type: string
+          id?: string
+          is_read?: boolean | null
+          priority?: string
+          push_status?: string | null
+          read_at?: string | null
+          recipient_phone?: string | null
+          recipient_role: string
+          recipient_user_id?: string | null
+          related_order_id?: string | null
+          related_request_id?: string | null
+          sms_fallback_used?: boolean | null
+          sms_status?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          channels_attempted?: string[] | null
+          created_at?: string
+          deep_link?: string | null
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          is_read?: boolean | null
+          priority?: string
+          push_status?: string | null
+          read_at?: string | null
+          recipient_phone?: string | null
+          recipient_role?: string
+          recipient_user_id?: string | null
+          related_order_id?: string | null
+          related_request_id?: string | null
+          sms_fallback_used?: boolean | null
+          sms_status?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           archived_at: string | null
@@ -1038,6 +1215,42 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          is_active: boolean | null
+          last_used_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          is_active?: boolean | null
+          last_used_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          is_active?: boolean | null
+          last_used_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       rider_notifications: {
         Row: {
           created_at: string
@@ -1303,6 +1516,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      enqueue_notification: {
+        Args: {
+          _body: string
+          _category: string
+          _deep_link: string
+          _event_type: string
+          _priority: string
+          _recipient_phone: string
+          _recipient_role: string
+          _recipient_user_id: string
+          _related_order_id: string
+          _related_request_id: string
+          _title: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
