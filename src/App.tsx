@@ -59,6 +59,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/activity',
     '/rider',
     '/rider/register',
+    '/home-services/worker/register',
+    '/home-services/worker/dashboard',
   ].includes(location.pathname);
   
   return (
