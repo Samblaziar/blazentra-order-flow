@@ -38,12 +38,21 @@ const HomeServices = () => {
               Transparent pricing. M-Pesa payments. Real reviews.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" className="h-13 px-8 bg-accent hover:bg-accent/90 text-white rounded-2xl font-bold gap-2">
-                Request a Service <ArrowRight className="w-4 h-4" />
-              </Button>
-              <Button size="lg" variant="outline" className="h-13 px-8 border-white/25 text-white hover:bg-white/10 rounded-2xl font-bold">
-                Become a Worker
-              </Button>
+              <Link to="/home-services/request">
+                <Button size="lg" className="h-13 px-8 bg-accent hover:bg-accent/90 text-white rounded-2xl font-bold gap-2">
+                  Request a Service <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link to="/home-services/worker/register">
+                <Button size="lg" variant="outline" className="h-13 px-8 border-white/25 text-white hover:bg-white/10 rounded-2xl font-bold">
+                  Become a Worker
+                </Button>
+              </Link>
+              <Link to="/home-services/my-jobs">
+                <Button size="lg" variant="ghost" className="h-13 px-8 text-white hover:bg-white/10 rounded-2xl font-bold">
+                  My Jobs
+                </Button>
+              </Link>
             </div>
             <div className="flex flex-wrap gap-2 mt-8">
               {['ID-Verified Workers', 'M-Pesa Secure', '5★ Review System', 'Dispute Protection'].map((t) => (
@@ -182,9 +191,11 @@ const HomeServices = () => {
             Book trusted home help in minutes. Only on BLAZENTRA.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
-            <Button size="lg" className="h-13 px-8 bg-accent hover:bg-accent/90 text-white rounded-2xl font-bold gap-2">
-              Request a Service <ArrowRight className="w-4 h-4" />
-            </Button>
+            <Link to="/home-services/request">
+              <Button size="lg" className="h-13 px-8 bg-accent hover:bg-accent/90 text-white rounded-2xl font-bold gap-2">
+                Request a Service <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
             <Link to="/">
               <Button size="lg" variant="outline" className="h-13 px-8 border-white/25 text-white hover:bg-white/10 rounded-2xl font-bold">
                 Back to Home
