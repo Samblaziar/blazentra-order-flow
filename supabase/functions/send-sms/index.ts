@@ -79,16 +79,31 @@ const handler = async (req: Request): Promise<Response> => {
       body: formData.toString(),
     });
 
-    const result = await response.json();
+    const rawBody = await response.text();
+    let result: any = null;
+    try {
+      result = JSON.parse(rawBody);
+    } catch (_) {
+      // Africa's Talking returned non-JSON (usually an auth/error message)
+      console.error("Africa's Talking non-JSON response:", response.status, rawBody);
+      return new Response(
+        JSON.stringify({
+          error: "SMS provider error",
+          status: response.status,
+          details: rawBody,
+        }),
+        { status: 502, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     console.log("Africa's Talking response:", JSON.stringify(result));
 
-    if (result.SMSMessageData?.Recipients?.[0]?.status === 'Success' || 
+    if (result.SMSMessageData?.Recipients?.[0]?.status === 'Success' ||
         result.SMSMessageData?.Recipients?.[0]?.statusCode === 101) {
       console.log("SMS sent successfully");
-      
       return new Response(
-        JSON.stringify({ 
-          success: true, 
+        JSON.stringify({
+          success: true,
           messageId: result.SMSMessageData?.Recipients?.[0]?.messageId,
           cost: result.SMSMessageData?.Recipients?.[0]?.cost,
         }),
@@ -97,10 +112,7 @@ const handler = async (req: Request): Promise<Response> => {
     } else {
       console.error("SMS sending failed:", result);
       return new Response(
-        JSON.stringify({ 
-          error: "Failed to send SMS", 
-          details: result 
-        }),
+        JSON.stringify({ error: "Failed to send SMS", details: result }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
