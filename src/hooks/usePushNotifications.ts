@@ -43,9 +43,10 @@ export const usePushNotifications = () => {
       const { data: keyData, error: keyErr } = await supabase.functions.invoke('push-vapid-key');
       if (keyErr || !keyData?.publicKey) { toast.error('Server key unavailable'); return false; }
 
+      const key = urlBase64ToUint8Array(keyData.publicKey);
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey),
+        applicationServerKey: key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer,
       });
 
       const json = sub.toJSON() as any;
