@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/contexts/CartContext';
 import blazentraLogo from '@/assets/blazentra-logo.png';
+import { NotificationBell } from './NotificationBell';
 
 export function Header() {
   const location = useLocation();
@@ -135,6 +136,8 @@ export function Header() {
               </Button>
             </Link>
             
+            {isLoggedIn && <NotificationBell />}
+
             {isLoggedIn ? (
               <>
                 {/* Dashboard button based on role */}
