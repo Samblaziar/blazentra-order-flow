@@ -1511,6 +1511,60 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_deposits: {
+        Row: {
+          amount: number
+          confirmation_code: string | null
+          created_at: string
+          currency: string
+          id: string
+          ipn_id: string | null
+          merchant_reference: string
+          order_tracking_id: string | null
+          payment_method: string | null
+          provider: string
+          raw_response: Json | null
+          redirect_url: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          confirmation_code?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          ipn_id?: string | null
+          merchant_reference: string
+          order_tracking_id?: string | null
+          payment_method?: string | null
+          provider?: string
+          raw_response?: Json | null
+          redirect_url?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          confirmation_code?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          ipn_id?: string | null
+          merchant_reference?: string
+          order_tracking_id?: string | null
+          payment_method?: string | null
+          provider?: string
+          raw_response?: Json | null
+          redirect_url?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
