@@ -37,12 +37,17 @@ import HomeServiceRequest from "./pages/HomeServiceRequest";
 import HomeServiceMyJobs from "./pages/HomeServiceMyJobs";
 import HomeWorkerRegister from "./pages/HomeWorkerRegister";
 import HomeWorkerDashboard from "./pages/HomeWorkerDashboard";
+import TradeLayout from "./pages/trade/TradeLayout";
+import TradeDashboard from "./pages/trade/TradeDashboard";
+import TradeHistory from "./pages/trade/TradeHistory";
+import TradeWallet from "./pages/trade/TradeWallet";
+import TradeSettings from "./pages/trade/TradeSettings";
 
 const queryClient = new QueryClient();
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const hideHeader = [
+  const hideHeader = location.pathname.startsWith('/trade') || [
     '/auth', 
     '/vendor', 
     '/vendor/register', 
@@ -111,6 +116,12 @@ const App = () => (
                 <Route path="/rider" element={<RiderDashboard />} />
                 <Route path="/rider/register" element={<RiderRegistration />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/trade" element={<TradeLayout />}>
+                  <Route index element={<TradeDashboard />} />
+                  <Route path="history" element={<TradeHistory />} />
+                  <Route path="wallet" element={<TradeWallet />} />
+                  <Route path="settings" element={<TradeSettings />} />
+                </Route>
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Layout>
