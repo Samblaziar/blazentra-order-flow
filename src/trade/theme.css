@@ -1,0 +1,64 @@
+/* Scoped trading theme — does not affect rest of app */
+.trade-root {
+  --t-bg-0: #070b1a;
+  --t-bg-1: #0c1330;
+  --t-bg-2: #131b40;
+  --t-card: rgba(20, 28, 60, 0.6);
+  --t-border: rgba(255, 255, 255, 0.08);
+  --t-text: #e8ecff;
+  --t-muted: #8590b8;
+  --t-green: #00d09c;
+  --t-green-glow: rgba(0, 208, 156, 0.35);
+  --t-pink: #ff3b6b;
+  --t-pink-glow: rgba(255, 59, 107, 0.35);
+  --t-amber: #f5b443;
+
+  background:
+    radial-gradient(1200px 600px at 50% -200px, #1a2466 0%, transparent 60%),
+    linear-gradient(180deg, #070b1a 0%, #050816 100%);
+  color: var(--t-text);
+  min-height: 100vh;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.trade-root * { box-sizing: border-box; }
+
+.t-glass {
+  background: var(--t-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--t-border);
+  border-radius: 1.25rem;
+}
+
+.t-chip {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--t-border);
+}
+
+.t-btn-green {
+  background: linear-gradient(180deg, #00e7ad 0%, #00b787 100%);
+  color: #042018;
+  box-shadow: 0 10px 30px -10px var(--t-green-glow), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.t-btn-pink {
+  background: linear-gradient(180deg, #ff5c85 0%, #e0264f 100%);
+  color: #2a0710;
+  box-shadow: 0 10px 30px -10px var(--t-pink-glow), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+
+.t-glow-green { box-shadow: 0 0 0 1px var(--t-green), 0 0 20px var(--t-green-glow); }
+.t-glow-pink  { box-shadow: 0 0 0 1px var(--t-pink),  0 0 20px var(--t-pink-glow); }
+
+.t-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes t-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+.t-live-dot {
+  width: 8px; height: 8px; border-radius: 999px;
+  background: var(--t-green); box-shadow: 0 0 10px var(--t-green-glow);
+  animation: t-pulse 1.4s ease-in-out infinite;
+}
