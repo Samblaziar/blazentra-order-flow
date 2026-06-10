@@ -8,3 +8,7 @@ verify_jwt = false
 
 [functions.mpesa-callback]
 verify_jwt = false
+
+[functions.pesapal-ipn]
+verify_jwt = false
+
