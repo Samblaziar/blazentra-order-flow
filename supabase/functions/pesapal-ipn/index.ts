@@ -17,7 +17,7 @@ async function getToken() {
     }),
   });
   const j = await res.json();
-  if (!j.token) throw new Error(`Auth failed`);
+  if (!j.token) throw new Error('Auth failed');
   return j.token as string;
 }
 
@@ -41,25 +41,43 @@ Deno.serve(async (req) => {
   const merchantRef =
     url.searchParams.get('OrderMerchantReference') ||
     url.searchParams.get('merchant_reference');
+  const notificationType = url.searchParams.get('OrderNotificationType') || 'CHECK';
+  const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || null;
+
+  const admin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  );
+
+  // Always log the inbound event
+  const logBase = {
+    order_tracking_id: orderTrackingId,
+    merchant_reference: merchantRef,
+    event_type: notificationType,
+    source: req.headers.get('user-agent')?.includes('Pesapal') ? 'pesapal-ipn' : 'client-poll',
+    ip_address: ip,
+    raw_payload: Object.fromEntries(url.searchParams.entries()) as Record<string, unknown>,
+  };
 
   if (!orderTrackingId) {
+    await admin.from('wallet_deposit_logs').insert({ ...logBase, status: 'INVALID', signature_valid: false });
     return new Response(JSON.stringify({ error: 'Missing OrderTrackingId' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 
   try {
-    const admin = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
     const status = await fetchStatus(orderTrackingId);
-    // status.payment_status_description: "Completed" | "Failed" | "Reversed" | "Invalid" | "Pending"
     const desc = (status.payment_status_description || 'PENDING').toUpperCase();
+    // Pesapal returns status_code: 0=INVALID 1=COMPLETED 2=FAILED 3=REVERSED
+    const signatureValid = status.status_code !== undefined && status.payment_account !== undefined;
+    const failureReason = (desc === 'FAILED' || desc === 'INVALID' || desc === 'REVERSED')
+      ? (status.description || status.message || `Payment ${desc.toLowerCase()}`)
+      : null;
 
     const { data: row } = await admin
       .from('wallet_deposits')
-      .select('id, status, amount')
+      .select('id, status, amount, user_id')
       .eq('order_tracking_id', orderTrackingId)
       .maybeSingle();
 
@@ -69,18 +87,32 @@ Deno.serve(async (req) => {
         payment_method: status.payment_method,
         confirmation_code: status.confirmation_code,
         raw_response: status,
+        failure_reason: failureReason,
       }).eq('id', row.id);
     }
+
+    await admin.from('wallet_deposit_logs').insert({
+      ...logBase,
+      deposit_id: row?.id ?? null,
+      status: desc,
+      signature_valid: signatureValid,
+      raw_payload: { params: logBase.raw_payload, pesapal: status },
+    });
 
     return new Response(JSON.stringify({
       status: desc,
       merchant_reference: merchantRef,
       order_tracking_id: orderTrackingId,
+      failure_reason: failureReason,
       details: status,
     }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
+    await admin.from('wallet_deposit_logs').insert({
+      ...logBase, status: 'ERROR', signature_valid: false,
+      raw_payload: { params: logBase.raw_payload, error: String(e?.message || e) },
+    });
     return new Response(JSON.stringify({ error: String(e?.message || e) }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
