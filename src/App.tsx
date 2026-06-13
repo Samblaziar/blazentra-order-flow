@@ -62,6 +62,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/promos',
     '/admin/payments',
     '/admin/distributions',
+    '/admin/deposits',
     '/admin/messages',
     '/admin/activity',
     '/rider',
