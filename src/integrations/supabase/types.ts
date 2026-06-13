@@ -1511,17 +1511,69 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_deposit_logs: {
+        Row: {
+          created_at: string
+          deposit_id: string | null
+          event_type: string
+          id: string
+          ip_address: string | null
+          merchant_reference: string | null
+          order_tracking_id: string | null
+          raw_payload: Json | null
+          signature_valid: boolean | null
+          source: string | null
+          status: string | null
+        }
+        Insert: {
+          created_at?: string
+          deposit_id?: string | null
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          merchant_reference?: string | null
+          order_tracking_id?: string | null
+          raw_payload?: Json | null
+          signature_valid?: boolean | null
+          source?: string | null
+          status?: string | null
+        }
+        Update: {
+          created_at?: string
+          deposit_id?: string | null
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          merchant_reference?: string | null
+          order_tracking_id?: string | null
+          raw_payload?: Json | null
+          signature_valid?: boolean | null
+          source?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_deposit_logs_deposit_id_fkey"
+            columns: ["deposit_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_deposits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_deposits: {
         Row: {
           amount: number
           confirmation_code: string | null
           created_at: string
           currency: string
+          failure_reason: string | null
           id: string
           ipn_id: string | null
           merchant_reference: string
           order_tracking_id: string | null
           payment_method: string | null
+          phone: string | null
           provider: string
           raw_response: Json | null
           redirect_url: string | null
@@ -1534,11 +1586,13 @@ export type Database = {
           confirmation_code?: string | null
           created_at?: string
           currency?: string
+          failure_reason?: string | null
           id?: string
           ipn_id?: string | null
           merchant_reference: string
           order_tracking_id?: string | null
           payment_method?: string | null
+          phone?: string | null
           provider?: string
           raw_response?: Json | null
           redirect_url?: string | null
@@ -1551,11 +1605,13 @@ export type Database = {
           confirmation_code?: string | null
           created_at?: string
           currency?: string
+          failure_reason?: string | null
           id?: string
           ipn_id?: string | null
           merchant_reference?: string
           order_tracking_id?: string | null
           payment_method?: string | null
+          phone?: string | null
           provider?: string
           raw_response?: Json | null
           redirect_url?: string | null
