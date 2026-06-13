@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    await admin.from('wallet_deposits').insert({
+    const { data: depositRow } = await admin.from('wallet_deposits').insert({
       user_id: userId,
       merchant_reference: merchantRef,
       order_tracking_id: submit.order_tracking_id,
@@ -128,6 +128,18 @@ Deno.serve(async (req) => {
       ipn_id: ipnId,
       redirect_url: submit.redirect_url,
       raw_response: submit,
+      phone,
+    }).select('id').single();
+
+    await admin.from('wallet_deposit_logs').insert({
+      deposit_id: depositRow?.id ?? null,
+      order_tracking_id: submit.order_tracking_id,
+      merchant_reference: merchantRef,
+      event_type: 'INITIATED',
+      source: 'pesapal-initiate',
+      status: 'PENDING',
+      signature_valid: true,
+      raw_payload: { request: orderPayload, response: submit },
     });
 
     return new Response(JSON.stringify({
