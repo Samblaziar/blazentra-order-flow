@@ -42,6 +42,8 @@ import TradeDashboard from "./pages/trade/TradeDashboard";
 import TradeHistory from "./pages/trade/TradeHistory";
 import TradeWallet from "./pages/trade/TradeWallet";
 import TradeSettings from "./pages/trade/TradeSettings";
+import DepositStatus from "./pages/trade/DepositStatus";
+import AdminDeposits from "./pages/AdminDeposits";
 
 const queryClient = new QueryClient();
 
@@ -60,6 +62,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     '/admin/promos',
     '/admin/payments',
     '/admin/distributions',
+    '/admin/deposits',
     '/admin/messages',
     '/admin/activity',
     '/rider',
@@ -120,8 +123,10 @@ const App = () => (
                   <Route index element={<TradeDashboard />} />
                   <Route path="history" element={<TradeHistory />} />
                   <Route path="wallet" element={<TradeWallet />} />
+                  <Route path="deposit/status" element={<DepositStatus />} />
                   <Route path="settings" element={<TradeSettings />} />
                 </Route>
+                <Route path="/admin/deposits" element={<AdminDeposits />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Layout>
