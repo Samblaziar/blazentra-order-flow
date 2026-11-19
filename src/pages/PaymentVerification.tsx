@@ -19,6 +19,8 @@ interface PaymentOrder {
   payment_method: string;
   mpesa_transaction_code: string | null;
   created_at: string;
+  latest_payment_error?: string | null;
+  latest_payment_code?: string | null;
 }
 
 const PaymentVerification = () => {
@@ -47,7 +49,27 @@ const PaymentVerification = () => {
     if (error) {
       console.error('Error loading orders:', error);
     } else {
-      setOrders((data || []) as PaymentOrder[]);
+      const rows = (data || []) as PaymentOrder[];
+      const orderIds = rows.map((order) => order.id);
+      if (orderIds.length) {
+        const { data: attempts, error: attemptError } = await supabase
+          .from('mpesa_payments')
+          .select('order_id, result_desc, result_code, status, created_at')
+          .in('order_id', orderIds)
+          .order('created_at', { ascending: false });
+        if (attemptError) console.error('Error loading M-Pesa response details:', attemptError);
+        const latestByOrder = new Map<string, { result_desc: string | null; result_code: string | null }>();
+        for (const attempt of attempts || []) {
+          if (!latestByOrder.has(attempt.order_id)) latestByOrder.set(attempt.order_id, attempt);
+        }
+        setOrders(rows.map((order) => ({
+          ...order,
+          latest_payment_error: latestByOrder.get(order.id)?.result_desc || null,
+          latest_payment_code: latestByOrder.get(order.id)?.result_code || null,
+        })));
+      } else {
+        setOrders(rows);
+      }
     }
     setLoading(false);
   };
@@ -223,6 +245,12 @@ const PaymentVerification = () => {
                           <span className="text-xs bg-secondary px-2 py-0.5 rounded font-mono">
                             {order.mpesa_transaction_code}
                           </span>
+                        </div>
+                      )}
+                      {order.latest_payment_error && order.payment_status !== 'paid' && (
+                        <div className="mt-2 max-w-2xl rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
+                          <span className="font-semibold">Latest M-Pesa response{order.latest_payment_code ? ` (${order.latest_payment_code})` : ''}: </span>
+                          <span className="break-words">{order.latest_payment_error}</span>
                         </div>
                       )}
                     </div>

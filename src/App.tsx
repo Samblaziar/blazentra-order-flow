@@ -44,6 +44,7 @@ import TradeWallet from "./pages/trade/TradeWallet";
 import TradeSettings from "./pages/trade/TradeSettings";
 import DepositStatus from "./pages/trade/DepositStatus";
 import AdminDeposits from "./pages/AdminDeposits";
+import PaymentStatus from "./pages/PaymentStatus";
 
 const queryClient = new QueryClient();
 
@@ -92,6 +93,7 @@ const App = () => (
                 <Route path="/" element={<Index />} />
                 <Route path="/order" element={<PlaceOrder />} />
                 <Route path="/track" element={<TrackOrder />} />
+                <Route path="/payment-status" element={<PaymentStatus />} />
                 <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/home-services" element={<HomeServices />} />
                 <Route path="/home-services/request" element={<HomeServiceRequest />} />

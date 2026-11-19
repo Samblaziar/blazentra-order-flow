@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Phone, Loader2, CheckCircle, XCircle, CreditCard, RefreshCw } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 
 interface MpesaPaymentProps {
   orderId: string;
@@ -22,6 +23,7 @@ export const MpesaPayment = ({
   phone: initialPhone,
   onPaymentComplete 
 }: MpesaPaymentProps) => {
+  const navigate = useNavigate();
   const [phone, setPhone] = useState(initialPhone);
   const [status, setStatus] = useState<PaymentStatus>('idle');
   const [showManual, setShowManual] = useState(false);
@@ -68,9 +70,9 @@ export const MpesaPayment = ({
           description: 'Enter your M-Pesa PIN to complete payment',
           duration: 10000,
         });
-        pollPaymentStatus();
+        navigate(`/payment-status?orderId=${encodeURIComponent(orderId)}`);
       } else {
-        const errorMsg = data?.error || 'Payment initiation failed';
+        const errorMsg = data?.error || data?.details?.errorMessage || data?.details?.ResponseDescription || 'Payment initiation failed';
         console.error('M-Pesa business error:', errorMsg);
         throw new Error(errorMsg);
       }
@@ -79,51 +81,6 @@ export const MpesaPayment = ({
       toast.error(error.message || 'Failed to initiate payment. Please try again.');
       setStatus('failed');
     }
-  };
-
-  const pollPaymentStatus = async () => {
-    let attempts = 0;
-    const maxAttempts = 40;
-
-    const checkStatus = async () => {
-      try {
-        const { data: order } = await supabase
-          .from('orders')
-          .select('payment_status, mpesa_transaction_code')
-          .eq('id', orderId)
-          .maybeSingle();
-
-        if (order?.payment_status === 'paid') {
-          setStatus('success');
-          toast.success('Payment successful!', {
-            description: `Transaction: ${order.mpesa_transaction_code}`,
-          });
-          onPaymentComplete?.();
-          return;
-        }
-
-        if (order?.payment_status === 'failed') {
-          setStatus('failed');
-          toast.error('Payment failed. Please try again.');
-          return;
-        }
-
-        attempts++;
-        if (attempts < maxAttempts) {
-          setTimeout(checkStatus, 1000);
-        } else {
-          setStatus('idle');
-          setIsRetrying(true);
-          toast.info('Payment timeout. Check your phone or try again.', {
-            duration: 8000,
-          });
-        }
-      } catch (e) {
-        console.error('Error polling payment status:', e);
-      }
-    };
-
-    setTimeout(checkStatus, 3000);
   };
 
   const submitManualPayment = async () => {
@@ -234,6 +191,12 @@ export const MpesaPayment = ({
             <p className="text-sm text-center text-muted-foreground">
               Didn't receive the prompt? Make sure your phone is on and has network.
             </p>
+          )}
+
+          {status === 'processing' && (
+            <Link to={`/payment-status?orderId=${encodeURIComponent(orderId)}`} className="block text-center text-sm text-accent underline underline-offset-4">
+              View payment status
+            </Link>
           )}
 
           {/* Divider */}
