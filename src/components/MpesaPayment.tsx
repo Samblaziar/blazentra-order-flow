@@ -61,8 +61,13 @@ export const MpesaPayment = ({
       console.log('M-Pesa Response:', { data, error });
 
       if (error) {
-        console.error('M-Pesa invocation error:', error);
-        throw new Error(error.message || 'Failed to connect to payment service');
+        let providerMessage: string | undefined;
+        if (error.context instanceof Response) {
+          const responseBody = await error.context.clone().json().catch(() => null);
+          providerMessage = responseBody?.error || responseBody?.details?.errorMessage || responseBody?.details?.ResponseDescription;
+        }
+        console.error('M-Pesa invocation error:', error.message);
+        throw new Error(providerMessage || error.message || 'Failed to connect to payment service');
       }
 
       if (data?.success) {
@@ -198,6 +203,10 @@ export const MpesaPayment = ({
               View payment status
             </Link>
           )}
+
+          <Link to="/payment-test-guide" className="block text-center text-xs text-muted-foreground underline underline-offset-4">
+            M‑Pesa sandbox test guide
+          </Link>
 
           {/* Divider */}
           <div className="relative py-2">

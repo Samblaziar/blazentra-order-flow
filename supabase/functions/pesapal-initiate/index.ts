@@ -1,14 +1,10 @@
 // Pesapal v3 — initiate a deposit payment
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { parsePesapalEnvironment } from '../_shared/payment-env.ts';
 
-const ENV = (Deno.env.get('PESAPAL_ENV') || 'sandbox').toLowerCase();
-const BASE = ENV === 'live'
-  ? 'https://pay.pesapal.com/v3'
-  : 'https://cybqa.pesapal.com/pesapalv3';
-
-async function getToken() {
-  const res = await fetch(`${BASE}/api/Auth/RequestToken`, {
+async function getToken(base: string) {
+  const res = await fetch(`${base}/api/Auth/RequestToken`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -21,8 +17,8 @@ async function getToken() {
   return j.token as string;
 }
 
-async function registerIPN(token: string, url: string) {
-  const res = await fetch(`${BASE}/api/URLSetup/RegisterIPN`, {
+async function registerIPN(token: string, url: string, base: string) {
+  const res = await fetch(`${base}/api/URLSetup/RegisterIPN`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -39,6 +35,8 @@ async function registerIPN(token: string, url: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
+    const environment = parsePesapalEnvironment(Deno.env.get('PESAPAL_ENV'));
+    const base = environment === 'live' ? 'https://pay.pesapal.com/v3' : 'https://cybqa.pesapal.com/pesapalv3';
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -75,12 +73,12 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    const token = await getToken();
+    const token = await getToken(base);
 
     // Register IPN against this function's IPN handler
     const projectRef = (Deno.env.get('SUPABASE_URL')!).split('//')[1].split('.')[0];
     const ipnUrl = `https://${projectRef}.functions.supabase.co/pesapal-ipn`;
-    const ipnId = await registerIPN(token, ipnUrl);
+    const ipnId = await registerIPN(token, ipnUrl, base);
 
     const merchantRef = `PV-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const callbackUrl = String(body.callback_url || `${req.headers.get('origin') || ''}/trade/wallet`);
@@ -101,7 +99,7 @@ Deno.serve(async (req) => {
       },
     };
 
-    const submitRes = await fetch(`${BASE}/api/Transactions/SubmitOrderRequest`, {
+    const submitRes = await fetch(`${base}/api/Transactions/SubmitOrderRequest`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

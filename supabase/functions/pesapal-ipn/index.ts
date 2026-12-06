@@ -1,14 +1,10 @@
 // Pesapal v3 — IPN handler (public, no JWT) + status check
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { parsePesapalEnvironment } from '../_shared/payment-env.ts';
 
-const ENV = (Deno.env.get('PESAPAL_ENV') || 'sandbox').toLowerCase();
-const BASE = ENV === 'live'
-  ? 'https://pay.pesapal.com/v3'
-  : 'https://cybqa.pesapal.com/pesapalv3';
-
-async function getToken() {
-  const res = await fetch(`${BASE}/api/Auth/RequestToken`, {
+async function getToken(base: string) {
+  const res = await fetch(`${base}/api/Auth/RequestToken`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -21,10 +17,10 @@ async function getToken() {
   return j.token as string;
 }
 
-async function fetchStatus(orderTrackingId: string) {
-  const token = await getToken();
+async function fetchStatus(orderTrackingId: string, base: string) {
+  const token = await getToken(base);
   const r = await fetch(
-    `${BASE}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`,
+    `${base}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`,
     { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
   );
   return await r.json();
@@ -67,7 +63,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const status = await fetchStatus(orderTrackingId);
+    const environment = parsePesapalEnvironment(Deno.env.get('PESAPAL_ENV'));
+    const base = environment === 'live' ? 'https://pay.pesapal.com/v3' : 'https://cybqa.pesapal.com/pesapalv3';
+    const status = await fetchStatus(orderTrackingId, base);
     const desc = (status.payment_status_description || 'PENDING').toUpperCase();
     // Pesapal returns status_code: 0=INVALID 1=COMPLETED 2=FAILED 3=REVERSED
     const signatureValid = status.status_code !== undefined && status.payment_account !== undefined;
@@ -109,11 +107,12 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
     await admin.from('wallet_deposit_logs').insert({
       ...logBase, status: 'ERROR', signature_valid: false,
-      raw_payload: { params: logBase.raw_payload, error: String(e?.message || e) },
+      raw_payload: { params: logBase.raw_payload, error: message },
     });
-    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
+    return new Response(JSON.stringify({ error: message }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

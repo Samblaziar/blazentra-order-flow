@@ -17,17 +17,16 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    console.log("M-Pesa Callback received:", JSON.stringify(body, null, 2));
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const stkCallback = body.Body?.stkCallback;
+    const stkCallback = body?.Body?.stkCallback;
     
     if (!stkCallback) {
-      console.error("Invalid callback format");
+      console.error("Safaricom callback rejected: missing Body.stkCallback");
       return new Response(JSON.stringify({ ResultCode: 0, ResultDesc: "Accepted" }), {
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -35,11 +34,18 @@ serve(async (req) => {
 
     const checkoutRequestId = stkCallback.CheckoutRequestID;
     const resultCode = stkCallback.ResultCode;
-    const resultDesc = stkCallback.ResultDesc;
+    const resultDesc = typeof stkCallback.ResultDesc === "string" ? stkCallback.ResultDesc : JSON.stringify(stkCallback);
+
+    if (typeof checkoutRequestId !== "string" || !checkoutRequestId || typeof resultCode !== "number") {
+      console.error("Safaricom callback rejected: missing checkout request ID or numeric result code");
+      return new Response(JSON.stringify({ ResultCode: 1, ResultDesc: "Invalid callback payload" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     console.log("Processing callback for:", checkoutRequestId);
-    console.log("Result code:", resultCode);
-    console.log("Result desc:", resultDesc);
+    console.log("Safaricom callback received", { checkoutRequestId, resultCode, resultDesc });
 
     // Find the payment record with order details
     const { data: payment, error: findError } = await supabase
@@ -49,7 +55,7 @@ serve(async (req) => {
       .maybeSingle();
 
     if (findError || !payment) {
-      console.error("Payment not found:", findError);
+      console.error("Safaricom callback has no matching payment", { checkoutRequestId, lookupError: findError?.message });
       return new Response(JSON.stringify({ ResultCode: 0, ResultDesc: "Accepted" }), {
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -80,7 +86,7 @@ serve(async (req) => {
         }
       }
 
-      console.log("Payment successful:", { mpesaReceiptNumber, amount, phoneNumber });
+      console.log("Safaricom confirmed payment", { checkoutRequestId, amount, receiptPresent: Boolean(mpesaReceiptNumber) });
 
       // Update payment record
       const { error: updatePaymentError } = await supabase
@@ -90,6 +96,7 @@ serve(async (req) => {
           transaction_code: mpesaReceiptNumber,
           result_code: resultCode.toString(),
           result_desc: resultDesc,
+          raw_response: body,
         })
         .eq("id", payment.id);
 
@@ -110,7 +117,7 @@ serve(async (req) => {
         console.error("Error updating order:", updateOrderError);
       }
 
-      console.log("Payment and order updated successfully");
+      console.log("Payment and order statuses updated", { checkoutRequestId });
 
       // Send SMS confirmation to customer
       try {
@@ -144,7 +151,7 @@ serve(async (req) => {
       }
     } else {
       // Payment failed
-      console.log("Payment failed:", resultDesc);
+      console.warn("Safaricom payment failed", { checkoutRequestId, resultCode, resultDesc });
 
       await supabase
         .from("mpesa_payments")
@@ -152,6 +159,7 @@ serve(async (req) => {
           status: "failed",
           result_code: resultCode.toString(),
           result_desc: resultDesc,
+          raw_response: body,
         })
         .eq("id", payment.id);
 
@@ -166,8 +174,8 @@ serve(async (req) => {
     return new Response(JSON.stringify({ ResultCode: 0, ResultDesc: "Accepted" }), {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
-  } catch (error: any) {
-    console.error("Error in mpesa-callback:", error);
+  } catch (error) {
+    console.error("Safaricom callback processing error", error instanceof Error ? error.message : String(error));
     return new Response(JSON.stringify({ ResultCode: 0, ResultDesc: "Accepted" }), {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

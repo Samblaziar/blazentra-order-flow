@@ -14,10 +14,10 @@ export default function PaymentStatus() {
   const [amount, setAmount] = useState<number | null>(null);
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<ViewState> => {
     if (!orderId) {
       setState("missing");
-      return;
+      return "missing";
     }
 
     const [{ data: order, error: orderError }, { data: payment }] = await Promise.all([
@@ -27,7 +27,7 @@ export default function PaymentStatus() {
 
     if (orderError || !order) {
       setState("missing");
-      return;
+      return "missing";
     }
 
     setOrderNumber(order.order_number);
@@ -37,15 +37,25 @@ export default function PaymentStatus() {
     const failed = paymentStatus === "failed" || attemptStatus === "failed";
     setFailureReason(failed ? payment?.result_desc || "Transaction failed or was cancelled. Please try again." : null);
 
-    if (["paid", "deposit_paid"].includes(paymentStatus)) setState("success");
-    else if (failed) setState("failed");
-    else setState("pending");
+    const nextState: ViewState = ["paid", "deposit_paid"].includes(paymentStatus) ? "success" : failed ? "failed" : "pending";
+    setState(nextState);
+    return nextState;
   }, [orderId]);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 3000);
-    return () => window.clearInterval(timer);
+    let active = true;
+    let timer: number | undefined;
+    const poll = async () => {
+      const nextState = await refresh();
+      if (active && (nextState === "pending" || nextState === "loading")) {
+        timer = window.setTimeout(poll, 3000);
+      }
+    };
+    void poll();
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [refresh]);
 
   const details = {

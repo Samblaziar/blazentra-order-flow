@@ -43,7 +43,8 @@ async function getAccessToken(baseUrl: string): Promise<string> {
     } catch {
       // Preserve the exact provider response when it is not JSON.
     }
-    throw new Error(`Safaricom authentication failed (${response.status}): ${providerMessage}`);
+    console.error("Safaricom OAuth rejected the payment request", { status: response.status });
+    throw new Error(providerMessage);
   }
 
   try {
@@ -94,7 +95,7 @@ serve(async (req) => {
     
     const { phone, amount, orderId, orderNumber } = parsedBody;
     
-    if (typeof phone !== "string" || !phone.trim() || !Number.isFinite(amount) || amount <= 0 || typeof orderId !== "string" || !orderId.trim()) {
+    if (typeof phone !== "string" || !phone.trim() || typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || typeof orderId !== "string" || !orderId.trim()) {
       return jsonResponse({ error: "A valid phone, positive amount, and orderId are required." }, 400);
     }
 
@@ -110,7 +111,7 @@ serve(async (req) => {
 
     // Validate phone number format
     const formattedPhone = formatPhoneNumber(phone);
-    if (formattedPhone.length !== 12) {
+    if (!/^254[17]\d{8}$/.test(formattedPhone)) {
       return jsonResponse({ error: "Invalid phone number format. Please use format: 07XXXXXXXX" }, 400);
     }
 
@@ -120,6 +121,23 @@ serve(async (req) => {
       return jsonResponse({ error: "Payment service is not configured." }, 500);
     }
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: order, error: orderError } = await supabase
+      .from("orders")
+      .select("id, order_number, total_amount, payment_status")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (orderError || !order) {
+      console.error("Unable to verify M-Pesa order", orderError?.message);
+      return jsonResponse({ error: "The order could not be verified. Please refresh and try again." }, 404);
+    }
+    const orderStatus = String(order.payment_status || "").toLowerCase();
+    if (["paid", "deposit_paid"].includes(orderStatus)) {
+      return jsonResponse({ error: "This order has already been paid." }, 409);
+    }
+    const expectedAmount = Math.ceil(Number(order.total_amount) * (orderStatus === "deposit_required" ? 0.7 : 1));
+    if (Math.ceil(amount) !== expectedAmount) {
+      return jsonResponse({ error: "The payment amount does not match the verified order total." }, 400);
+    }
     const { data: payment, error: paymentInsertError } = await supabase.from("mpesa_payments").insert({
       order_id: orderId,
       transaction_code: `pending-${crypto.randomUUID()}`,
@@ -169,8 +187,8 @@ serve(async (req) => {
       PartyB: shortCode,
       PhoneNumber: formattedPhone,
       CallBackURL: callbackUrl,
-      AccountReference: orderNumber || orderId.substring(0, 12),
-      TransactionDesc: `BLAZENTRA order ${orderNumber}`,
+      AccountReference: order.order_number || orderNumber || orderId.substring(0, 12),
+      TransactionDesc: `BLAZENTRA order ${order.order_number || orderNumber || orderId}`,
     };
 
     providerRequestStarted = true;
@@ -197,13 +215,14 @@ serve(async (req) => {
       return jsonResponse({ success: false, error: reason }, 502);
     }
 
-    if (stkResult.ResponseCode === "0") {
+    if (stkResponse.ok && stkResult.ResponseCode === "0") {
       const { error: updateError } = await supabase.from("mpesa_payments").update({
         transaction_code: stkResult.CheckoutRequestID,
         merchant_request_id: stkResult.MerchantRequestID,
         checkout_request_id: stkResult.CheckoutRequestID,
         result_code: stkResult.ResponseCode,
         result_desc: stkResult.ResponseDescription || "STK Push accepted by Safaricom.",
+        raw_response: stkResult,
       }).eq("id", payment.id);
       if (updateError) {
         console.error("Safaricom accepted STK Push but recording request identifiers failed", updateError.message);
@@ -217,10 +236,10 @@ serve(async (req) => {
           merchantRequestId: stkResult.MerchantRequestID,
         }, 200);
     } else {
-      const errorMessage = stkResult.errorMessage || stkResult.ResponseDescription || stkResult.error_description || stkResult.error || stkResult.errorCode || "STK Push failed without a Safaricom description.";
+      const errorMessage = stkResult.errorMessage || stkResult.ResponseDescription || stkResult.error_description || stkResult.error || stkResult.errorCode || JSON.stringify(stkResult) || "STK Push failed without a Safaricom description.";
       const errorCode = stkResult.errorCode || stkResult.ResponseCode || stkResult.code || null;
       console.error("Safaricom rejected STK Push", { orderId, status: stkResponse.status, errorCode, errorMessage });
-      await supabase.from("mpesa_payments").update({ status: "failed", result_code: errorCode ? String(errorCode) : String(stkResponse.status), result_desc: errorMessage }).eq("id", payment.id);
+      await supabase.from("mpesa_payments").update({ status: "failed", result_code: errorCode ? String(errorCode) : String(stkResponse.status), result_desc: errorMessage, raw_response: stkResult }).eq("id", payment.id);
       return jsonResponse({
           success: false,
           error: errorMessage,
@@ -230,10 +249,10 @@ serve(async (req) => {
     }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      const uncertain = providerRequestStarted && error instanceof DOMException && error.name === "TimeoutError";
+      const uncertain = providerRequestStarted && ((error instanceof DOMException && error.name === "TimeoutError") || error instanceof TypeError);
       const exactReason = uncertain ? "Safaricom request timed out before confirmation; the STK status is uncertain. Check payment status before retrying." : reason;
       console.error("M-Pesa payment initiation error", { orderId, providerRequestStarted, reason: exactReason });
-      await supabase.from("mpesa_payments").update({ status: uncertain ? "pending" : "failed", result_desc: exactReason }).eq("id", payment.id);
+      await supabase.from("mpesa_payments").update({ status: uncertain ? "pending" : "failed", result_desc: exactReason, raw_response: { stage: providerRequestStarted ? "stk-push" : "oauth-or-configuration", error: reason } }).eq("id", payment.id);
       return jsonResponse({ success: false, error: exactReason, status: uncertain ? "pending" : "failed" }, uncertain ? 504 : 502);
     }
   } catch (error) {

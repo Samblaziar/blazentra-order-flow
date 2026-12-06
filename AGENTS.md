@@ -1,0 +1,2 @@
+- Keep Pesapal wallet deposits and M-Pesa order payments in their existing separate flows so each provider’s callbacks, records, and admin review remain correctly scoped.
+- Keep payment status and sandbox guidance as standalone route pages so customer flows can link directly to them without exposing admin-only tools.

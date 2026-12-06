@@ -8,6 +8,8 @@ import {
   Eye, RefreshCw, Phone, User 
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Link } from 'react-router-dom';
 
 interface PaymentOrder {
   id: string;
@@ -28,6 +30,7 @@ const PaymentVerification = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending_verification' | 'paid' | 'pending' | 'deposit_required' | 'deposit_paid'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<PaymentOrder | null>(null);
 
   useEffect(() => {
     loadOrders();
@@ -148,6 +151,7 @@ const PaymentVerification = () => {
         <div className="mb-8">
           <h1 className="text-2xl font-bold">Payment Verification</h1>
           <p className="text-muted-foreground">Verify and approve M-Pesa payments</p>
+          <Link to="/payment-test-guide" className="mt-2 inline-flex text-sm text-accent underline underline-offset-4">Open sandbox test guide</Link>
         </div>
 
         {/* Stats */}
@@ -286,6 +290,9 @@ const PaymentVerification = () => {
                         </Button>
                       </div>
                     )}
+                    <Button size="sm" variant="outline" onClick={() => setSelectedOrder(order)}>
+                      <Eye className="mr-1 h-4 w-4" /> Details
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -293,8 +300,34 @@ const PaymentVerification = () => {
           </div>
         )}
       </div>
+      <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader><DialogTitle>M‑Pesa payment details</DialogTitle></DialogHeader>
+          {selectedOrder && (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-3 rounded-lg border p-3">
+                <Detail label="Order" value={selectedOrder.order_number} />
+                <Detail label="Status" value={selectedOrder.payment_status} />
+                <Detail label="Amount" value={`KSh ${Number(selectedOrder.total_amount).toLocaleString()}`} />
+                <Detail label="Phone" value={selectedOrder.phone} />
+                <Detail label="Customer" value={selectedOrder.customer_name} />
+                <Detail label="Latest result code" value={selectedOrder.latest_payment_code || '—'} />
+              </div>
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                <div className="mb-1 font-semibold">Latest Safaricom response</div>
+                <p className="break-words text-muted-foreground">{selectedOrder.latest_payment_error || 'No Safaricom error was recorded for the latest attempt.'}</p>
+              </div>
+              <p className="text-xs text-muted-foreground">Payment attempt details are recorded by the server; no payment credentials are shown here.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
 
 export default PaymentVerification;
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return <div className="min-w-0"><div className="text-xs text-muted-foreground">{label}</div><div className="break-words font-medium">{value}</div></div>;
+}

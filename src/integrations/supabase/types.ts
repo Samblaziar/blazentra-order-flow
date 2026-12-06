@@ -718,6 +718,7 @@ export type Database = {
           merchant_request_id: string | null
           order_id: string
           phone_number: string
+          raw_response: Json | null
           result_code: string | null
           result_desc: string | null
           status: string
@@ -733,6 +734,7 @@ export type Database = {
           merchant_request_id?: string | null
           order_id: string
           phone_number: string
+          raw_response?: Json | null
           result_code?: string | null
           result_desc?: string | null
           status?: string
@@ -747,6 +749,7 @@ export type Database = {
           merchant_request_id?: string | null
           order_id?: string
           phone_number?: string
+          raw_response?: Json | null
           result_code?: string | null
           result_desc?: string | null
           status?: string
