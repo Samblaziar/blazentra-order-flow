@@ -1,4 +1,0 @@
-- [ ] Preserve exact Safaricom STK Push and callback failure details; expose them in admin payment review.
-- [ ] Add a customer-facing M-Pesa payment status view and link it to the payment flow.
-- [ ] Add M-Pesa environment validation and a practical sandbox test-flow guide.
-- [ ] Switch MPESA_ENV to sandbox only after secure settings approval; approval was declined this turn.
