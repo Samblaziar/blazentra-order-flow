@@ -1,0 +1,36 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Blazentra: Order & Track",
+        "subtitle": "Marketplace delivery to your d",
+        "description": "Order what you need and follow it all the way to your door.\n\nBlazentra brings a marketplace, a simple cart, and live order tracking together in one app. Browse the marketplace, add items to your cart, and place your order in a few taps.\n\nAfter you order, open Track Order to see where things stand. Your Order History keeps past purchases in one place so you can look back whenever you like.\n\nSign in to manage your profile and keep your orders tied to your account. Notifications keep you up to date, and location support helps with delivery.\n\nBlazentra also supports the people behind each order, with dedicated dashboards for vendors, riders, and admins.\n\nDownload Blazentra and make your next order easier.",
+        "keywords": [
+          "shopping",
+          "cart",
+          "purchase",
+          "store",
+          "courier",
+          "rider",
+          "vendor",
+          "history",
+          "status",
+          "buy",
+          "local",
+          "shop"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Blazentra: Order & Track",
+        "shortDescription": "Shop the marketplace, place orders, and track delivery in one simple app.",
+        "fullDescription": "Blazentra is a marketplace and delivery app that helps you order what you need and follow it until it arrives.\n\nBrowse the marketplace, add products to your cart, and place an order in a few taps. The cart shows your running total, so you always know what you are about to buy.\n\nOnce your order is placed, open the tracking screen to check its progress. Your order history keeps a record of earlier purchases, which makes it easy to look back or reorder.\n\nCreate an account and sign in to manage your profile. The app can send notifications about your orders, and location support helps with delivery.\n\nThe platform also serves the people who make delivery happen. Vendors get a dashboard for their shop, riders get a dashboard for their deliveries, and administrators get a dashboard to oversee the service.\n\nKey features:\n- Marketplace for browsing items\n- Shopping cart with a running total\n- Quick order placement\n- Order tracking from start to finish\n- Order history for past purchases\n- Secure sign in and personal profile\n- Notifications and location-aware delivery\n- Separate dashboards for vendors, riders, and admins\n\nInstall the app and make ordering and delivery simpler."
+      }
+    }
+  }
+}
