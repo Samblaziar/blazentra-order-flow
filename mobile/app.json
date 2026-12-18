@@ -17,7 +17,8 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.blazentra.mobile"
+      "package": "com.blazentra.mobile",
+      "versionCode": 2
     },
     "plugins": [
       "expo-splash-screen",
