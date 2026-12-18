@@ -1,113 +1,70 @@
 import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { User } from '@/types';
+
+/** Result of a sign-up: with email confirmation on, the user is not signed in yet. */
+export type SignUpResult = { needsEmailConfirmation: boolean };
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-
-        if (authUser) {
-          // Fetch user profile from database
-          const { data, error: queryError } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', authUser.id)
-            .single();
-
-          if (queryError) throw queryError;
-          setUser(data);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    checkAuth();
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setIsLoading(false);
+    });
+    supabase.auth.getSession().then(({ data: current }) => {
+      setSession(current.session);
+      setIsLoading(false);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, profile: Partial<User>) => {
-    try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (signUpError) throw signUpError;
-
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('users')
-          .insert({
-            id: data.user.id,
-            email,
-            ...profile,
-          });
-
-        if (profileError) throw profileError;
-        setUser({ id: data.user.id, email, ...profile } as User);
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign up failed';
-      setError(message);
-      throw err;
-    }
+  const signUp = async (email: string, password: string, fullName: string): Promise<SignUpResult> => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+    if (error) throw error;
+    return { needsEmailConfirmation: !data.session };
   };
 
   const signIn = async (email: string, password: string) => {
-    try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) throw signInError;
-
-      if (data.user) {
-        const { data: profile, error: profileError } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', data.user.id)
-          .single();
-
-        if (profileError) throw profileError;
-        setUser(profile);
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign in failed';
-      setError(message);
-      throw err;
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
   };
 
   const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      setUser(null);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign out failed';
-      setError(message);
-      throw err;
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  };
+
+  /** Permanently deletes the signed-in account and its data, then signs out on this device. */
+  const deleteAccount = async () => {
+    const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
+    if (error) {
+      let message = 'We could not delete your account. Please try again.';
+      const response = (error as { context?: Response }).context;
+      if (response && typeof response.json === 'function') {
+        const body = await response.json().catch(() => null);
+        if (body?.error) message = body.error;
+      }
+      throw new Error(message);
     }
+    if (!data?.deleted) throw new Error('We could not delete your account. Please try again.');
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   return {
-    user,
+    session,
+    user: session?.user ?? null,
     isLoading,
-    error,
+    isLoggedIn: !!session,
     signUp,
     signIn,
     signOut,
-    isLoggedIn: !!user,
+    deleteAccount,
   };
 };

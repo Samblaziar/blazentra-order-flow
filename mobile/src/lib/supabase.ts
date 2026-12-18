@@ -1,30 +1,32 @@
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+// Publishable values: safe to ship in the app. Env vars override them when set.
+const supabaseUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://wsmoqnritdtyvxjuuwpn.supabase.co';
+const supabaseAnonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_t4ez4kzoGSMo1_5RO0zkSQ_-FuGnZ9c';
 
 const ExpoSecureStorage = {
   getItem: async (key: string) => {
     try {
       return await SecureStore.getItemAsync(key);
-    } catch (error) {
-      console.error('Error reading from secure storage:', error);
+    } catch {
       return null;
     }
   },
   setItem: async (key: string, value: string) => {
     try {
       await SecureStore.setItemAsync(key, value);
-    } catch (error) {
-      console.error('Error writing to secure storage:', error);
+    } catch {
+      // Secure storage is unavailable (for example in Quick view): the session lasts until the app closes.
     }
   },
   removeItem: async (key: string) => {
     try {
       await SecureStore.deleteItemAsync(key);
-    } catch (error) {
-      console.error('Error removing from secure storage:', error);
+    } catch {
+      // Nothing stored.
     }
   },
 };
