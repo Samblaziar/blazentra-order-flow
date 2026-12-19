@@ -30,6 +30,7 @@ import ActivityLogs from "./pages/ActivityLogs";
 import Cart from "./pages/Cart";
 import Wishlist from "./pages/Wishlist";
 import Auth from "./pages/Auth";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
 import ProductDetail from "./pages/ProductDetail";
 import HomeServices from "./pages/HomeServices";
@@ -123,6 +124,7 @@ const App = () => (
                 <Route path="/rider" element={<RiderDashboard />} />
                 <Route path="/rider/register" element={<RiderRegistration />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/trade" element={<TradeLayout />}>
                   <Route index element={<TradeDashboard />} />
                   <Route path="history" element={<TradeHistory />} />

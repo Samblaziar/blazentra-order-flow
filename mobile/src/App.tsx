@@ -17,6 +17,8 @@ import CartScreen from '@/screens/CartScreen';
 import OrderHistoryScreen from '@/screens/OrderHistoryScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
 import AuthScreen from '@/screens/AuthScreen';
+import PrivacyPolicyScreen from '@/screens/PrivacyPolicyScreen';
+import { useAuth } from '@/hooks/useAuth';
 import PlaceOrderScreen from '@/screens/PlaceOrderScreen';
 import TrackOrderScreen from '@/screens/TrackOrderScreen';
 import VendorDashboardScreen from '@/screens/vendor/VendorDashboardScreen';
@@ -179,15 +181,27 @@ const RootNavigator = ({ isLoggedIn }: { isLoggedIn: boolean }) => (
         component={AuthScreen}
       />
     )}
+    <Stack.Screen
+      name="PrivacyPolicy"
+      component={PrivacyPolicyScreen}
+      options={{
+        headerShown: true,
+        title: 'Privacy Policy',
+        headerBackTitle: 'Back',
+        headerTintColor: '#000',
+      }}
+    />
   </Stack.Navigator>
 );
 
 export default function App() {
-  const [isLoggedIn] = React.useState(false);
+  const { isLoggedIn, isLoading } = useAuth();
 
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (!isLoading) SplashScreen.hideAsync();
+  }, [isLoading]);
+
+  if (isLoading) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
