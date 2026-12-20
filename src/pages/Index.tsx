@@ -8,7 +8,7 @@ import {
   ChevronRight, Bike, Headphones, Eye, DollarSign,
   ThermometerSun, BadgeCheck, Heart, Sparkles
 } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 const categories: ServiceCategory[] = [
   'fast-food', 'groceries', 'clothes', 'laundry',

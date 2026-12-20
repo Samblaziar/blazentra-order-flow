@@ -9,7 +9,7 @@ import {
   ArrowLeft, Activity, Search, User, ShoppingCart, 
   Store, CreditCard, Truck, Filter, Calendar 
 } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface ActivityLog {
   id: string;
@@ -115,7 +115,7 @@ const ActivityLogs = () => {
             <Button variant="ghost" onClick={() => navigate('/admin')}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10" />
+            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10 w-10 rounded-lg" />
             <div>
               <h1 className="text-2xl font-bold">Activity Logs</h1>
               <p className="text-sm text-muted-foreground">Track all user activities</p>

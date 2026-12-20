@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/contexts/CartContext';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 import { NotificationBell } from './NotificationBell';
 
 export function Header() {

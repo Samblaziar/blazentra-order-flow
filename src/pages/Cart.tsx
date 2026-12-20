@@ -5,7 +5,7 @@ import {
   ShoppingCart, Trash2, Plus, Minus, ArrowLeft, 
   ShoppingBag, Package 
 } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ const Cart = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex items-center gap-3">
-            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10" />
+            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10 w-10 rounded-lg" />
             <div>
               <h1 className="text-2xl font-bold">Shopping Cart</h1>
               <p className="text-sm text-muted-foreground">{getItemCount()} items</p>

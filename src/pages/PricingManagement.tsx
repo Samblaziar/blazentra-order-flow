@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { ArrowLeft, Save, DollarSign, Truck, Package, Edit2, Check, X } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface PricingRule {
   id: string;
@@ -132,7 +132,7 @@ const PricingManagement = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex items-center gap-3">
-            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10" />
+            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10 w-10 rounded-lg" />
             <div>
               <h1 className="text-2xl font-bold">Pricing Management</h1>
               <p className="text-sm text-muted-foreground">Manage delivery fees per category</p>

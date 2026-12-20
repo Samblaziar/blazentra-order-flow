@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Bike, ArrowRight, ArrowLeft, Check, Phone, MapPin, User, Eye, EyeOff } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import { blazentraFullLogo } from '@/assets/logo';
 
 const RiderRegistration = () => {
   const navigate = useNavigate();
@@ -140,7 +140,7 @@ const RiderRegistration = () => {
       <div className="container mx-auto px-4 max-w-lg">
         {/* Header */}
         <div className="text-center mb-8">
-          <img src={blazentraLogo} alt="BLAZENTRA" className="h-16 mx-auto mb-4" />
+          <img src={blazentraFullLogo} alt="BLAZENTRA" className="h-28 mx-auto mb-4 rounded-xl" />
           <h1 className="text-2xl font-bold mb-2">Become a Rider</h1>
           <p className="text-muted-foreground">Join BLAZENTRA delivery team</p>
         </div>

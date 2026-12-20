@@ -8,7 +8,7 @@ import { ImageUpload } from '@/components/ImageUpload';
 import { toast } from 'sonner';
 import { Plus, Edit2, Trash2, Package, ShoppingBag, LogOut, Save, Image, Clock, Home, AlertCircle } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface VendorProduct {
   id: string;
@@ -281,7 +281,7 @@ const VendorDashboard = () => {
       <div className="gradient-hero text-white py-6 px-4">
         <div className="container mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10" />
+            <img src={blazentraLogo} alt="BLAZENTRA" className="h-10 w-10 rounded-lg" />
             <div>
               <h1 className="font-bold text-lg">{vendor?.business_name}</h1>
               <p className="text-sm opacity-80">Vendor Dashboard</p>

@@ -8,7 +8,7 @@ import {
   Users, Store, Shield, Search, UserPlus, Trash2, 
   CheckCircle, XCircle, Phone, Mail, ArrowLeft, Settings
 } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface UserWithRole {
   id: string;

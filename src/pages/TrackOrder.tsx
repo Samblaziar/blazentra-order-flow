@@ -7,7 +7,7 @@ import { OrderProgress } from '@/components/OrderProgress';
 import { supabase } from '@/integrations/supabase/client';
 import { OrderStatus } from '@/types/order';
 import { Search, Package, AlertCircle, CheckCircle2, CreditCard } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface DbOrder {
   id: string;

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Mail, Lock, User, ArrowRight, Store, Eye, EyeOff } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import { blazentraFullLogo } from '@/assets/logo';
 
 type AuthMode = 'login' | 'signup';
 
@@ -162,7 +162,7 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-secondary/30 to-background">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <img src={blazentraLogo} alt="BLAZENTRA" className="h-16 mx-auto mb-4" />
+          <img src={blazentraFullLogo} alt="BLAZENTRA" className="h-28 mx-auto mb-4 rounded-xl" />
           <h1 className="text-2xl font-bold">
             {mode === 'login' ? 'Welcome Back' : isFirstUser ? 'Create Admin Account' : 'Create Account'}
           </h1>

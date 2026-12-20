@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { ArrowLeft, Send, MessageCircle, User, Bike, Check, CheckCheck } from 'lucide-react';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import blazentraLogo from '@/assets/logo';
 
 interface Message {
   id: string;
@@ -193,7 +193,7 @@ const AdminRiderMessaging = () => {
           <Button variant="ghost" onClick={() => navigate(isAdmin ? '/admin' : '/rider')}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <img src={blazentraLogo} alt="BLAZENTRA" className="h-10" />
+          <img src={blazentraLogo} alt="BLAZENTRA" className="h-10 w-10 rounded-lg" />
           <div>
             <h1 className="text-2xl font-bold">Messages</h1>
             <p className="text-sm text-muted-foreground">

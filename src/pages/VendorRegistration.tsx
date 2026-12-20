@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Store, ArrowRight, ArrowLeft, Check } from 'lucide-react';
 import { categoryLabels, ServiceCategory } from '@/types/order';
-import blazentraLogo from '@/assets/blazentra-logo.png';
+import { blazentraFullLogo } from '@/assets/logo';
 
 const VendorRegistration = () => {
   const navigate = useNavigate();
@@ -148,7 +148,7 @@ const VendorRegistration = () => {
       <div className="container mx-auto px-4 max-w-lg">
         {/* Header */}
         <div className="text-center mb-8">
-          <img src={blazentraLogo} alt="BLAZENTRA" className="h-16 mx-auto mb-4" />
+          <img src={blazentraFullLogo} alt="BLAZENTRA" className="h-28 mx-auto mb-4 rounded-xl" />
           <h1 className="text-2xl font-bold mb-2">Become a Vendor</h1>
           <p className="text-muted-foreground">Join BLAZENTRA and grow your business</p>
         </div>
