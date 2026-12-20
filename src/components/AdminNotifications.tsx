@@ -71,7 +71,6 @@ export const AdminNotifications = () => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'admin_notifications' },
         (payload) => {
-          console.log('New notification:', payload);
           const newNotification = payload.new as Notification;
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
